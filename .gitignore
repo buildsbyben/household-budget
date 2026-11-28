@@ -19,3 +19,5 @@ wrangler.installation.jsonc
 .dev.vars.*
 
 .worker-check-working/
+
+.worker-check-template/

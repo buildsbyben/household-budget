@@ -49,6 +49,8 @@ You need your own Cloudflare account, a Worker and D1 database, Node 24 or newer
 
 **Free-tier hosting:** Household Budget can run on Cloudflare's free Workers and D1 tiers. A current household installation is running on the free tier, as reported by its owner. Your mileage may vary depending on usage, budget/history size, other applications sharing your account's allowances, and Cloudflare's current limits—including per-request CPU limits. This is not a guarantee that every installation or workload will stay within the free tier. Monitor your usage and consult [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
 
+A guided [Deploy to Cloudflare installation path](docs/DEPLOY-BUTTON.md) is prepared for fresh-install testing. The button requires public source; it is not yet hosted-acceptance verified.
+
 The owner is responsible for maintaining access, updates and backups. Setup is documented but is not a one-click managed service. Independent-account installation and provider-level disaster-recovery rehearsal remain outstanding; local and CI tests are not a substitute for validating your own installation.
 
 Follow [deployment](docs/DEPLOYMENT.md), [account setup and recovery](docs/AUTH.md), and [shared storage](docs/SHARED-BUDGET.md). Use your own installation configuration and credentials, never test credentials or demo configuration for a real household.

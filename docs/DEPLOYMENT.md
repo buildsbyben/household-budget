@@ -4,10 +4,12 @@ The baseline is one Cloudflare Worker, one D1 database, and no external email, m
 
 For canonical `main`, version tags and the distinction between a source release and a live deployment, see [RELEASING.md](RELEASING.md). Prefer an exact reviewed release tag for installation and upgrades.
 
+For button-based provisioning and its remaining manual security/setup steps, see [Deploy to Cloudflare rehearsal](DEPLOY-BUTTON.md).
+
 ## Fresh installation
 
 1. Obtain the source and use Node 24. Run `npm ci --include=dev`, then `npm run check`.
-2. Follow [account setup](AUTH.md#set-up-an-isolated-installation): authorize Wrangler in your own Cloudflare account, create a dedicated D1 database, copy the installation example to the ignored installation config, and fill in your own names, database ID and exact HTTPS origin. The tracked default config is for build checks, not a configured household deployment.
+2. Follow [account setup](AUTH.md#set-up-an-isolated-installation): authorize Wrangler in your own Cloudflare account, create a dedicated D1 database, copy the installation example to the ignored installation config, and fill in your own names, database ID and exact HTTPS origin. The tracked default config is a locked portable deployment template, not a configured household. Credential-free build checks use `wrangler.check.jsonc`.
 3. Apply migrations to the new database, dry-run and deploy with the explicit installation config, set a private random `AUTH_SECRET`, and run `npm run setup -- --config wrangler.installation.jsonc --remote` from your own terminal to generate a private first-start setup link. Do not copy anyone else's installation config, secret, database or local test credentials.
 4. Open the private setup link. The app opens Admin setup instead of sign-in: choose your username/password, currency/timezone and optional members, review, and create the household. This starts an empty budget and prompts you to sign in for the first time. Future visits use ordinary sign-in. To import an existing JSON budget into a replacement installation instead, use the alternate terminal-owner path in AUTH.md before initializing a budget. Additional members can be added under Settings → Household users. Validate a save/reload and export on your new installation before relying on it.
 

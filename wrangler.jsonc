@@ -3,7 +3,7 @@
   "name": "household-budget",
   "main": "src/server/index.ts",
   "compatibility_date": "2026-11-08",
-  "workers_dev": false,
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -14,5 +14,17 @@
   },
   "compatibility_flags": [
     "nodejs_compat"
-  ]
+  ],
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "household-budget",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "APP_ORIGIN": "https://configure-before-use.invalid",
+    "SESSION_DAYS": "14"
+  }
 }
