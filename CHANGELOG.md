@@ -7,7 +7,7 @@ This changelog records the application baseline and earlier feature changes. His
 Planned release: **1.0.1**. Not yet tagged or released.
 
 - License project code under MIT and preserve third-party notices.
-- Clarify the introduction, everyday budgeting workflow, hosting requirements, privacy benefits and limitations, and manual update path.
+- Clarify the introduction, everyday budgeting workflow, hosting requirements, privacy benefits and limitations, and manual update path. Document owner-reported free-tier use with workload and provider-limit qualifications.
 - Correct deployment/license documentation and remove unused legacy icon variants while retaining browser fallback icons.
 - Reduce unattended refreshes with activity-aware intervals and failure backoff; preserve prompt focus/reconnect checks, authentication, editing guards and conflict/retry recovery.
 - Skip unchanged client edits and the redundant immediate read after a successful save; keep revision/checkpoint protection for real changes.

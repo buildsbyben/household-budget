@@ -1,6 +1,6 @@
 # Resource use and efficiency
 
-Household Budget favors bounded work for a small shared household. It is not a measured guarantee of free-tier compatibility; authentication CPU and real hosted workloads still need provider-level measurement.
+Household Budget favors bounded work for a small shared household. A current household installation runs on Cloudflare’s free tier, as reported by its owner. This is not a measured guarantee for every workload; authentication CPU, budget/history size and account-wide usage can affect whether another installation fits within the free allowances.
 
 ## Refreshes and saves
 
