@@ -1,6 +1,6 @@
 # Deploy and maintain your own household
 
-The baseline is one Cloudflare Worker, one D1 database, and no external email, monitoring or backup service. Each installation owns its accounts and data. GitHub hosts source, automated checks and optional checks-gated deployment; it is not required to run the deployed app. Public redistribution still requires a selected license (see README).
+The baseline is one Cloudflare Worker, one D1 database, and no external email, monitoring or backup service. Each installation owns its accounts and data. GitHub hosts source, automated checks and optional checks-gated deployment; it is not required to run the deployed app. Project code is licensed under MIT; preserve the license and applicable third-party notices when redistributing. See [privacy and data handling](PRIVACY.md) for hosting and storage boundaries.
 
 For canonical `main`, version tags and the distinction between a source release and a live deployment, see [RELEASING.md](RELEASING.md). Prefer an exact reviewed release tag for installation and upgrades.
 

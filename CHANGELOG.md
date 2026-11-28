@@ -1,8 +1,15 @@
 # Changelog
 
-Versioned changes start with the existing application baseline. Earlier commits remain in Git history; they are not retroactively presented as published releases.
+This changelog records the application baseline and earlier feature changes. Historical entries do not imply that their tags or development commits are included in this independently prepared repository.
 
 ## [Unreleased]
+
+Planned release: **1.0.1**. Not yet tagged or released.
+
+- License project code under MIT and preserve third-party notices.
+- Clarify the introduction, everyday budgeting workflow, hosting requirements, privacy benefits and limitations, and manual update path.
+- Correct deployment/license documentation and remove unused legacy icon variants while retaining browser fallback icons.
+- No application behavior, dependency, database migration or saved-document changes relative to 1.0.0. Retain a compatible 1.0.0 Worker for code rollback; never rewind budget or authentication data to roll back code.
 
 ## [1.0.0] - 2026-11-28
 
@@ -10,7 +17,7 @@ Versioned changes start with the existing application baseline. Earlier commits 
 - Add a minimal installation-repository template with manual Verify / Deploy workflows, published-release selection, exact commit/tag/package verification and credential-free installation checks.
 - Preserve existing-target, binding, authentication, pending-migration and hosted-asset checks; add an explicit local command path for owners not using GitHub Actions.
 - No budget calculations, account behavior, database schema or migrations change from 0.6.0. About displays version 1.0.0 and links to the canonical source repository. Existing installations retain their Worker, URL, database and secrets.
-- Repository remains private and unlicensed pending a separate publication decision. No new email feature or in-app updater is included.
+- At this baseline, public publication and licensing were still pending; the planned release above adds MIT licensing. No new email feature or in-app updater is included.
 
 ## [0.6.0] - 2026-11-28
 
