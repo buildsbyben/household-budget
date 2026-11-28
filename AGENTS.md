@@ -10,5 +10,5 @@ Read README.md and docs/PLAN.md before editing.
 - Browser-only demo and authenticated shared storage are separate modes. Do not infer persistence from UI alone.
 - Keep installation-specific deployment resources and credentials outside source. Never deploy without scoped authorization; migrations and code deployment are separate actions.
 - Branch from main, preserve contributor authorship, review diffs and checks before merging. Do not force-push release history or move published tags.
-- Keep this candidate private until license selection and explicit publication approval. Preserve third-party licenses.
+- Use the MIT license for project code; preserve third-party licenses and notices. Keep this candidate private until explicit publication approval.
 - Do not add paid services or recurring jobs without approval.

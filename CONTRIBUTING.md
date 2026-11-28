@@ -1,6 +1,6 @@
 # Contributing
 
-The repository is currently private and has no selected open-source license. These instructions prepare maintenance; they do not grant redistribution rights or promise a public contribution program.
+Household Budget is licensed under the [MIT License](LICENSE). Preserve applicable copyright, license and third-party notices in contributions and redistributions.
 
 1. Read README.md, AGENTS.md and docs/PLAN.md. Keep the app manual and single-household; do not add bank connections or multi-tenancy incidentally.
 2. Branch from current `main` using `feature/`, `fix/` or `chore/`. Keep changes focused, preserve existing authorship and submit a pull request to `main`.

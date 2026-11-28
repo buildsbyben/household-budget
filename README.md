@@ -47,7 +47,9 @@ This repository is the single application source. CI checks require no deploymen
 - [Publication checklist](docs/OPEN-SOURCE.md)
 - [Third-party notices](docs/third-party/README.md)
 
-This is a pre-publication source candidate. An open-source license has not yet been selected; no license grant is implied. Third-party notices remain applicable.
+## License
+
+Household Budget is licensed under the [MIT License](LICENSE). Third-party components and artwork retain their own licenses; see [third-party notices](docs/third-party/README.md).
 
 ### Transaction search
 

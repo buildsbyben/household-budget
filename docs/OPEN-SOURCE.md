@@ -1,10 +1,10 @@
 # Publication checklist
 
-This source candidate is private and has no selected open-source license.
+This source candidate remains private. Project code is licensed under the [MIT License](../LICENSE); third-party licenses remain applicable.
 
 Before publication:
 
-- Select a license and approve the copyright notice; preserve third-party notices.
+- Confirm LICENSE and package metadata agree on MIT, and preserve third-party notices.
 - Audit the exact final Git refs, file contents, assets, commit metadata and hosting metadata for secrets and private information.
 - Rehearse installation, upgrade and recovery with disposable data in an independent account. Local tests do not establish provider-level disaster recovery.
 - Enable and verify GitHub private vulnerability reporting, including maintainer notifications, as described in [the security policy](../SECURITY.md). Confirm support/contribution policy without publishing personal contact information by assumption.
