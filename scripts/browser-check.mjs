@@ -17,7 +17,7 @@ try {
   }
   if (!ready) throw new Error('Preview startup timeout.');
   const selected = process.argv.slice(2);
-  const suites = ['dropdowns', 'closeout', 'account-balances', 'transactions', 'desktop-details', 'progress', 'header-search', 'allocation-scroll', 'delete-item', 'investing', 'profile', 'reliability', 'saves', 'planned', 'plan-balance', 'activity', 'future-expenses', 'historical-imports', 'history', 'entry'];
+  const suites = ['efficiency', 'dropdowns', 'closeout', 'account-balances', 'transactions', 'desktop-details', 'progress', 'header-search', 'allocation-scroll', 'delete-item', 'investing', 'profile', 'reliability', 'saves', 'planned', 'plan-balance', 'activity', 'future-expenses', 'historical-imports', 'history', 'entry'];
   if (selected.some(name => !suites.includes(name))) throw new Error('Unknown browser suite.');
   for (const test of selected.length ? selected : suites) {
     if (stopped) throw new Error('Browser checks interrupted.');

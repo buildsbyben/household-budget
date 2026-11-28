@@ -9,7 +9,10 @@ Planned release: **1.0.1**. Not yet tagged or released.
 - License project code under MIT and preserve third-party notices.
 - Clarify the introduction, everyday budgeting workflow, hosting requirements, privacy benefits and limitations, and manual update path.
 - Correct deployment/license documentation and remove unused legacy icon variants while retaining browser fallback icons.
-- No application behavior, dependency, database migration or saved-document changes relative to 1.0.0. Retain a compatible 1.0.0 Worker for code rollback; never rewind budget or authentication data to roll back code.
+- Reduce unattended refreshes with activity-aware intervals and failure backoff; preserve prompt focus/reconnect checks, authentication, editing guards and conflict/retry recovery.
+- Skip unchanged client edits and the redundant immediate read after a successful save; keep revision/checkpoint protection for real changes.
+- Add migration `0006_login_cleanup_index.sql` to index expired login-attempt cleanup. Review/apply it before deployment; no credential, rate-limit, retention or budget-document changes. Existing 1.0.0 code remains compatible with the added index; never rewind budget or authentication data to roll back code.
+- Add synthetic database-cost and phone/desktop refresh regression checks. No dependency changes; hosted CPU/free-tier acceptance is not yet established.
 
 ## [1.0.0] - 2026-11-28
 

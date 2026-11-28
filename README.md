@@ -101,6 +101,7 @@ Dropdowns use the same in-app styling across forms. Short lists stay simple touc
 
 - [Project scope](docs/PLAN.md)
 - [Contributing](CONTRIBUTING.md)
+- [Resource use and efficiency](docs/EFFICIENCY.md)
 - [Privacy and data handling](docs/PRIVACY.md)
 - [Security reporting](SECURITY.md)
 - [Releases](docs/RELEASING.md) and [changelog](CHANGELOG.md)

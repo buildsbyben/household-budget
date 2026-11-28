@@ -16,7 +16,7 @@
     "worker:check": "npm run build && wrangler deploy --dry-run --outdir .worker-check",
     "owner": "node scripts/owner.mjs",
     "setup": "node scripts/setup-link.mjs",
-    "test:auth": "npm run build && npm run auth:bundle && node --test tests/auth.test.mjs tests/budget-storage.test.mjs tests/initial-setup.test.mjs tests/member-onboarding.test.mjs",
+    "test:auth": "npm run build && npm run auth:bundle && node --test tests/auth.test.mjs tests/budget-storage.test.mjs tests/initial-setup.test.mjs tests/member-onboarding.test.mjs tests/database-efficiency.test.mjs",
     "auth:bundle": "node scripts/bundle-auth.mjs",
     "check": "npm test && npm run test:auth && wrangler deploy --config wrangler.jsonc --dry-run --outdir .worker-check",
     "test:browser": "node scripts/browser-check.mjs"
