@@ -13,13 +13,15 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
     "test": "node --test tests/*.test.ts && node --test installation-template/tests/*.test.mjs",
     "preview": "vite preview --host 127.0.0.1",
-    "worker:check": "npm run build && wrangler deploy --dry-run --outdir .worker-check",
+    "worker:check": "npm run build && wrangler deploy --config wrangler.check.jsonc --dry-run --outdir .worker-check",
     "owner": "node scripts/owner.mjs",
     "setup": "node scripts/setup-link.mjs",
-    "test:auth": "npm run build && npm run auth:bundle && node --test tests/auth.test.mjs tests/budget-storage.test.mjs tests/initial-setup.test.mjs tests/member-onboarding.test.mjs tests/database-efficiency.test.mjs",
+    "test:auth": "npm run build && npm run auth:bundle && node --test tests/auth.test.mjs tests/budget-storage.test.mjs tests/initial-setup.test.mjs tests/member-onboarding.test.mjs tests/database-efficiency.test.mjs tests/deployment-template.test.mjs",
     "auth:bundle": "node scripts/bundle-auth.mjs",
-    "check": "npm test && npm run test:auth && wrangler deploy --config wrangler.jsonc --dry-run --outdir .worker-check",
-    "test:browser": "node scripts/browser-check.mjs"
+    "check": "npm test && npm run test:auth && wrangler deploy --config wrangler.check.jsonc --dry-run --outdir .worker-check && wrangler deploy --config wrangler.jsonc --dry-run --outdir .worker-check",
+    "test:browser": "node scripts/browser-check.mjs",
+    "deploy": "wrangler deploy --config wrangler.jsonc",
+    "db:migrate": "wrangler d1 migrations apply DB --remote"
   },
   "dependencies": {
     "@dnd-kit/react": "0.5.3",
@@ -43,5 +45,18 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "workerd@1.20261104.1": true
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "Create a NEW database for this household. Never select an existing household database."
+      },
+      "AUTH_SECRET": {
+        "description": "A unique random secret of at least 32 characters. Generate and enter privately; never use an example password."
+      },
+      "APP_ORIGIN": {
+        "description": "Exact HTTPS app address, without a trailing slash. Replace the locked placeholder after deployment; see docs/DEPLOY-BUTTON.md."
+      }
+    }
   }
 }

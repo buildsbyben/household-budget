@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unstable_readConfig } from 'wrangler';
+import { setupOrigin } from './installation-config.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
@@ -17,8 +18,7 @@ try {
   const index = args.indexOf('--config');
   if (args.length !== 3 || index < 0 || !args[index + 1] || !args.includes('--remote')) throw new Error('Specify --config and --remote; see --help.');
   const config = resolve(args[index + 1]), wrangler = fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url));
-  const settings = unstable_readConfig({ config }), origin = settings.vars?.APP_ORIGIN;
-  if (typeof origin !== 'string' || !origin.startsWith('https://') || new URL(origin).origin !== origin || settings.vars?.DEMO_MODE === 'true') throw new Error('Use an account-enabled installation config with an exact HTTPS APP_ORIGIN.');
+  const settings = unstable_readConfig({ config }), origin = setupOrigin(settings);
   const inspect = () => {
     let result;
     try { result = JSON.parse(execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'DB', '--config', config, '--remote', '--json', '--command', 'SELECT (SELECT COUNT(*) FROM user) + (SELECT COUNT(*) FROM household_budget) + (SELECT COUNT(*) FROM budget_revision) AS records;'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })); }
