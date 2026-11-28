@@ -1,0 +1,46 @@
+{
+  "name": "household-budget",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
+    "test": "node --test tests/*.test.ts && node --test installation-template/tests/*.test.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "worker:check": "npm run build && wrangler deploy --dry-run --outdir .worker-check",
+    "owner": "node scripts/owner.mjs",
+    "setup": "node scripts/setup-link.mjs",
+    "test:auth": "npm run build && npm run auth:bundle && node --test tests/auth.test.mjs tests/budget-storage.test.mjs tests/initial-setup.test.mjs tests/member-onboarding.test.mjs",
+    "auth:bundle": "node scripts/bundle-auth.mjs",
+    "check": "npm test && npm run test:auth && wrangler deploy --config wrangler.jsonc --dry-run --outdir .worker-check",
+    "test:browser": "node scripts/browser-check.mjs"
+  },
+  "dependencies": {
+    "@dnd-kit/react": "0.5.3",
+    "better-auth": "1.7.19",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261108.1",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.2.1",
+    "miniflare": "5.20261104.0-beta",
+    "playwright": "1.63.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.6",
+    "wrangler": "4.158.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261104.1": true
+  }
+}

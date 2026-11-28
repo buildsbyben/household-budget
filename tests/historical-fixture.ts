@@ -1,0 +1,5 @@
+import { normalizeEveryDollarMonth } from '../src/shared/historical-imports.ts';
+export function archiveFixture(){return normalizeEveryDollarMonth({id:'source-oct',date:'2026-10-01',lifecycleStatus:'OPEN',groups:[
+ {label:'Income',type:'income',budgetItems:[{id:'pay',label:'Salary',type:'income',amountBudgeted:200000,carryOverBalance:0,originalStartingBalance:0,targetAmount:null,note:'',allocations:[{id:'allocation-pay',transactionId:'transaction-pay',date:'2026-09-29',amount:200000,merchant:null,label:'Paycheck',whole:true}]}]},
+ {label:'Insurance',type:'expense',budgetItems:[{id:'insurance',label:'Annual insurance',type:'sinking_fund',amountBudgeted:10000,carryOverBalance:120000,originalStartingBalance:80000,targetAmount:150000,note:'Annual premium',allocations:[{id:'allocation-spend',transactionId:'transaction-split',date:'2026-10-03',amount:-120000,merchant:'Insurer',label:'Policy',whole:false},{id:'allocation-refund',transactionId:'transaction-refund',date:'2026-10-05',amount:5000,merchant:null,label:'Adjustment',whole:true}]}]},
+]},'2026-11-15T12:00:00Z');}

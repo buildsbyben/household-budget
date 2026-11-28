@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#217346" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg?v=paid" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/paid-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/paid-apple-touch-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Household Budget</title>
+    <script src="/startup.js"></script>
+    <style>
+      .startup-splash{position:fixed;inset:0;z-index:1000;display:block;background:#217346;color:#fff;font:500 22px/1.4 system-ui,sans-serif}
+      .startup-splash img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;width:96px;height:96px}
+      [data-startup-navigation="reload"] .startup-splash{background:#f5f6f5}
+      [data-theme="dark"][data-startup-navigation="reload"] .startup-splash{background:#111714}
+      [data-startup-navigation="reload"] .startup-splash img{display:none}
+      [data-startup-navigation="reload"] .startup-splash::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border:2px solid #d7e0da;border-top-color:#217346;border-radius:50%;box-sizing:border-box;animation:startup-spin .8s linear infinite}
+      @keyframes startup-spin{to{transform:rotate(360deg)}}
+      @media(prefers-reduced-motion:reduce){[data-startup-navigation="reload"] .startup-splash::after{animation:none}}
+    </style>
+  </head>
+  <body><div id="root"><div class="startup-splash" role="status" aria-label="Loading Household Budget"><img src="/icon.svg" width="96" height="96" alt="" aria-hidden="true" /></div></div><noscript><style>.startup-splash{display:none}</style>Enable JavaScript to open Household Budget.</noscript><script type="module" src="/src/client/main.tsx"></script></body>
+</html>

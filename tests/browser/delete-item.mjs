@@ -1,0 +1,41 @@
+import { choose } from './choices.mjs';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { mkdir } from 'node:fs/promises';
+import { validateBudget, validateTransition } from '../../src/shared/budget-document.ts';
+await mkdir('test-results/delete-item',{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true,chromiumSandbox:true});
+try{for(const [width,theme] of [[320,'light'],[390,'light'],[1440,'light'],[390,'dark']]){
+ const page=await browser.newPage({viewport:{width,height:950},isMobile:width<721,hasTouch:width<721});page.setDefaultTimeout(8000);
+ await page.addInitScript(theme=>localStorage.setItem('household-budget-theme',theme),theme);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const line=(id,name,section)=>({id,name,section,group:'',favorite:true,carryover:false,openingCents:0,startMonth:'2026-10'});
+ let current=validateBudget({schemaVersion:1,currency:'USD',timezone:'UTC',sessionDays:14,activeMonth:'2026-11',lines:[line('pay','Paycheck','Income'),line('idle','Annual contribution','Investing'),line('busy','Groceries','Spending'),{...line('carried','Emergency reserve','Savings'),carryover:true,openingCents:20000}],plans:{'2026-10':{pay:100000,idle:10000},'2026-11':{pay:100000,idle:10000,busy:10000}},transactions:[{id:'past',lineId:'idle',date:'2026-10-05',kind:'expense',amountCents:9000,payee:'Last month contribution',note:''},{id:'purchase',lineId:'busy',date:'2026-11-03',kind:'expense',amountCents:1000,payee:'Store',note:''},{id:'refund',lineId:'busy',date:'2026-11-04',kind:'refund',amountCents:1000,payee:'Store refund',note:''}],monthClosures:{'2026-10':{closedAt:'2026-11-01T00:00:00Z',incomeBasis:'planned',surplusCents:0,templatePlan:{pay:100000,idle:10000}}}}),version=1,posts=0;
+ const before=structuredClone(current);let failNext=false;
+ await page.route('**/api/**',r=>r.abort());await page.route('**/api/config',r=>r.fulfill({json:{mode:'accounts',sessionDays:14}}));await page.route('**/api/session',r=>r.fulfill({json:{user:{id:'review',name:'Review',username:'review',role:'admin'},sessionDays:14}}));
+ await page.route('**/api/budget',r=>{if(r.request().method()==='GET')return r.fulfill({json:{budget:current,version}});if(failNext){failNext=false;return r.fulfill({status:503,json:{error:'Synthetic save unavailable'}});}const body=r.request().postDataJSON();assert.equal(body.expectedVersion,version);validateTransition(current,validateBudget(body.budget));current=body.budget;version++;posts++;return r.fulfill({json:{version}});});
+ const base=process.env.BROWSER_BASE_URL??'http://127.0.0.1:4179',detail=page.locator('.item-details'),modal=page.getByRole('dialog',{name:'Edit Item',exact:true});
+ const openEdit=async id=>{await page.goto(base+`/#/budget/item/${id}?month=2026-11`);await detail.getByRole('button',{name:/^Edit item/}).click();await modal.waitFor();};
+ const saved=()=>page.waitForFunction(()=>localStorage.getItem('household-budget-unsaved:review')===null);
+ await page.goto(base+'/#/budget');const investing=page.locator('.budget-main > .card').filter({has:page.getByRole('heading',{name:'Investing',exact:true})});await investing.getByRole('button',{name:'+ Add item',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Delete item',exact:true}).count(),0);await page.getByRole('button',{name:'Close dialog',exact:true}).click();
+ await openEdit('busy');assert.equal(await modal.getByRole('button',{name:'Delete item',exact:true}).isDisabled(),true);assert.match(await modal.innerText(),/transactions or a payment remainder this month/);await modal.getByRole('button',{name:'Close dialog',exact:true}).click();
+ await openEdit('carried');assert.equal(await modal.getByRole('button',{name:'Delete item',exact:true}).isDisabled(),true);assert.match(await modal.innerText(),/carried-in balance/);await modal.getByRole('button',{name:'Close dialog',exact:true}).click();
+ await openEdit('idle');const remove=modal.getByRole('button',{name:'Delete item',exact:true});await remove.scrollIntoViewIfNeeded();assert.equal(await remove.isEnabled(),true);
+ assert.equal(await modal.locator('#item-form > :last-child button').innerText(),'Delete item');
+ await page.screenshot({path:`test-results/delete-item/edit-${width}-${theme}.png`,fullPage:true});
+ await modal.getByLabel('Name',{exact:true}).fill('Unsaved edit');page.once('dialog',dialog=>{assert.match(dialog.message(),/Past closed months stay unchanged/);return dialog.dismiss();});await remove.click();assert.equal(posts,0);assert.equal(await modal.getByLabel('Name',{exact:true}).inputValue(),'Unsaved edit');
+ if(width===390 && theme==='light')failNext=true;
+ page.once('dialog',dialog=>dialog.accept());await remove.click();await page.waitForURL('**/#/budget');
+ if(width===390 && theme==='light'){await page.getByRole('button',{name:'Retry save',exact:true}).waitFor();assert.equal(posts,0);await page.getByRole('button',{name:'Retry save',exact:true}).click();}
+ await saved();assert.equal(posts,1);assert.equal(current.lines.find(l=>l.id==='idle').deletedFromMonth,'2026-11');assert.equal(current.plans['2026-11'].idle,undefined);assert.deepEqual(current.transactions,before.transactions);assert.deepEqual(current.monthClosures,before.monthClosures);
+ await page.reload();await page.getByRole('button',{name:'View Groceries details',exact:true}).first().waitFor();assert.equal(await page.getByRole('button',{name:'View Annual contribution details',exact:true}).count(),0);assert.equal(await page.locator('[data-slice="Investing"]').count(),0);
+ await page.goto(base+'/#/settings/organization');assert.equal(await page.locator('[data-item="idle"]').count(),0);
+ await page.goto(base+'/#/budget/item/idle?month=2026-11');assert.equal(await page.locator('.item-details').count(),0);
+ await page.goto(base+'/#/budget/item/idle?month=2026-10');await detail.waitFor();assert.match(await detail.innerText(),/Last month contribution/);assert.equal(await detail.getByRole('button',{name:/^Edit item/}).isDisabled(),true);
+ await page.screenshot({path:`test-results/delete-item/closed-${width}-${theme}.png`,fullPage:true});
+ await page.getByRole('button',{name:'Budget',exact:true}).click();
+ await page.getByRole('button',{name:'Close this month',exact:true}).click();const close=page.getByRole('dialog');await close.getByText('See calculation',{exact:true}).click();await choose(close,'Income to use for closeout','planned');await close.getByRole('radio',{name:'Move to savings',exact:true}).check();await choose(close,'Save leftover budget to','carried');await close.getByRole('checkbox').check();await close.getByRole('button',{name:'Close month & continue',exact:true}).click();
+ const start=page.getByRole('dialog');await start.getByLabel('Use the previous month’s starting plan',{exact:true}).check();await start.getByRole('button',{name:'Open December 2026',exact:true}).click();await saved();assert.equal(current.activeMonth,'2026-12');assert.equal(current.plans['2026-12'].idle,undefined);assert.equal(await page.getByRole('button',{name:'View Annual contribution details',exact:true}).count(),0);
+ await page.locator('.budget-main > .card').filter({has:page.getByRole('heading',{name:'Investing',exact:true})}).getByRole('button',{name:'+ Add item',exact:true}).click();const add=page.getByRole('dialog',{name:'New Item',exact:true});await add.getByLabel('Name',{exact:true}).fill('Annual contribution');await add.getByRole('button',{name:'Add',exact:true}).click();await saved();const replacement=current.lines.find(l=>l.name==='Annual contribution' && !l.deletedFromMonth);assert.ok(replacement && replacement.id!=='idle');
+ assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.close();console.log(`PASS Delete item ${width} ${theme}: bottom action, new-item absence, activity/net-zero/carry guards, cancel/confirm/save/retry/reload, closed history, stale routes, next-month exclusion and fresh re-add`);
+}}finally{await browser.close();}

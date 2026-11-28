@@ -1,0 +1,32 @@
+import { choose } from './choices.mjs';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { mkdir } from 'node:fs/promises';
+await mkdir('test-results/investing',{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,headless:true,chromiumSandbox:true});
+try{for(const [width,theme] of [[320,'light'],[390,'light'],[1440,'light'],[390,'dark']]){
+ const page=await browser.newPage({viewport:{width,height:950},isMobile:width<721,hasTouch:width<721});page.setDefaultTimeout(8000);
+ await page.addInitScript(theme=>localStorage.setItem('household-budget-theme',theme),theme);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const line=(id,name,section)=>({id,name,section,group:'',favorite:false,carryover:false,openingCents:0,startMonth:'2026-11'});
+ let current={schemaVersion:1,currency:'USD',timezone:'UTC',sessionDays:14,activeMonth:'2026-11',lines:[line('pay','Paycheck','Income'),line('reserve','Emergency reserve','Savings')],plans:{'2026-11':{pay:100000,reserve:20000}},transactions:[]},version=1;
+ await page.route('**/api/**',r=>r.abort());await page.route('**/api/config',r=>r.fulfill({json:{mode:'accounts',sessionDays:14}}));await page.route('**/api/session',r=>r.fulfill({json:{user:{id:'review',name:'Review',username:'review',role:'admin'},sessionDays:14}}));
+ await page.route('**/api/budget',r=>{if(r.request().method()==='GET')return r.fulfill({json:{budget:current,version}});const body=r.request().postDataJSON();assert.equal(body.expectedVersion,version);current=body.budget;version++;return r.fulfill({json:{version}});});
+ const base=process.env.BROWSER_BASE_URL??'http://127.0.0.1:4179';
+ await page.goto(base+'/#/budget');
+ const bucket=page.locator('.budget-main > .card').filter({has:page.getByRole('heading',{name:'Investing',exact:true})});await bucket.waitFor();
+ await bucket.getByRole('button',{name:'+ Add item',exact:true}).click();const dialog=page.getByRole('dialog');
+ await dialog.getByLabel('Name',{exact:true}).fill('Retirement contributions');await choose(dialog,'Investment group','new');await dialog.getByLabel('New group name',{exact:true}).fill('Retirement');
+ await dialog.locator('input[name="planned"]').fill('100.00');await dialog.getByRole('button',{name:'Add',exact:true}).click();
+ await page.waitForFunction(()=>localStorage.getItem('household-budget-unsaved:review')===null);
+ assert.equal(current.lines.find(l=>l.name==='Retirement contributions').section,'Investing');assert.equal(current.plans['2026-11'][current.lines.at(-1).id],10000);assert.equal(current.lines.find(l=>l.id==='reserve').section,'Savings');
+ await page.reload();await bucket.getByRole('button',{name:'View Retirement contributions details',exact:true}).waitFor();
+ if(width<721)await page.locator('button.allocation-toggle').click();
+ assert.equal(await page.locator('[data-slice="Investing"]').getAttribute('data-fraction'),'0.1');assert.equal(await page.locator('[data-slice="Savings"]').getAttribute('data-fraction'),'0.2');
+ await bucket.scrollIntoViewIfNeeded();await page.screenshot({path:`test-results/investing/budget-${width}-${theme}.png`,fullPage:true});
+ await page.getByRole('button',{name:'History',exact:true}).click();const history=page.locator('.history-month[data-month="2026-11"]');await history.locator('button.allocation-toggle').click();assert.equal(await history.locator('[data-slice="Investing"]').getAttribute('data-fraction'),'0.1');
+ await page.screenshot({path:`test-results/investing/history-${width}-${theme}.png`,fullPage:true});
+ await page.goto(base+'/#/settings/organization');await page.locator('[data-bucket="Investing"]').waitFor();
+ const savings=page.locator('[data-bucket="Savings"]');if(await savings.locator('.org-bucket-toggle').getAttribute('aria-expanded')==='false')await savings.locator('.org-bucket-toggle').click();await savings.getByRole('button',{name:'Edit or move Emergency reserve',exact:true}).click();const editor=page.getByRole('dialog');await choose(editor,'Bucket','Investing');await editor.getByRole('button',{name:'Save changes',exact:true}).click();await page.waitForFunction(()=>localStorage.getItem('household-budget-unsaved:review')===null);assert.equal(current.lines.find(l=>l.id==='reserve').section,'Investing');assert.equal(current.plans['2026-11'].reserve,20000);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);await page.close();console.log(`PASS Investing ${width} ${theme}: create/group/save/reload, separate Budget and History slices, organizer, no reclassification/overflow/errors`);
+}}finally{await browser.close();}

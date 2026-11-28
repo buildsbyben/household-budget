@@ -1,0 +1,5 @@
+source/
+.env*
+wrangler.installation.jsonc
+*.sqlite*
+*.db

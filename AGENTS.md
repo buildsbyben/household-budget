@@ -1,0 +1,14 @@
+# Development instructions
+
+Read README.md and docs/PLAN.md before editing.
+
+- Keep this a manual, single-household application; no bank connections or hosted multi-tenancy.
+- Use Node 24 and locked dependencies. Run `npm run check`; UI changes also require `npm run test:browser` and rendered phone/desktop review.
+- Use synthetic fixtures only. Never commit household data, credentials, exports, installation bindings, private screenshots, machine-specific paths or internal operational notes.
+- Preserve integer minor units, stable identities, idempotent saves, negative balances, carryover and closed-month guards. Carryover is not new income.
+- Preserve Better Auth username/password accounts, one owner-admin, admin-managed members and private terminal recovery. Never add a hosted auth bypass.
+- Browser-only demo and authenticated shared storage are separate modes. Do not infer persistence from UI alone.
+- Keep installation-specific deployment resources and credentials outside source. Never deploy without scoped authorization; migrations and code deployment are separate actions.
+- Branch from main, preserve contributor authorship, review diffs and checks before merging. Do not force-push release history or move published tags.
+- Keep this candidate private until license selection and explicit publication approval. Preserve third-party licenses.
+- Do not add paid services or recurring jobs without approval.

@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { balance, setFundCarryover, summary, type Budget } from '../src/shared/budget.ts';
+import { validateBudget, validateTransition } from '../src/shared/budget-document.ts';
+const fixture = (): Budget => ({ schemaVersion: 1, currency: 'USD', timezone: 'UTC', sessionDays: 14, activeMonth: '2026-02', lines: [{ id: 'fund', name: 'Fund', section: 'Savings', group: '', favorite: false, carryover: true, openingCents: 10000, startMonth: '2026-01' }], plans: { '2026-01': { fund: 5000 }, '2026-02': { fund: 2000 } }, transactions: [{ id: 'spent', lineId: 'fund', date: '2026-01-02', amountCents: 3000, kind: 'expense', payee: '', note: '' }], monthClosures: { '2026-01': { closedAt: '2026-02-01T00:00:00Z', incomeBasis: 'received', surplusCents: 0, templatePlan: { fund: 5000 } } } });
+test('carryover corrections preserve closed history, monthly allocations and transactions, and flow forward', () => {
+  const before = validateBudget(fixture());
+  const next = validateBudget(setFundCarryover(before, 'fund', '2026-02', 25000));
+  validateTransition(before, next);
+  assert.equal(balance(next, next.lines[0], '2026-01').opening, 10000);
+  assert.equal(balance(next, next.lines[0], '2026-02').opening, 25000);
+  assert.equal(balance(next, next.lines[0], '2026-03').opening, 27000);
+  assert.deepEqual(summary(next, '2026-02'), summary(before, '2026-02'));
+  assert.deepEqual(next.transactions, before.transactions);
+  assert.deepEqual(next.monthClosures, before.monthClosures);
+  const repeated = setFundCarryover(next, 'fund', '2026-02', 25000);
+  assert.deepEqual(repeated, next);
+  const negative = setFundCarryover(next, 'fund', '2026-02', -1500);
+  assert.equal(balance(negative, negative.lines[0], '2026-02').opening, -1500);
+  assert.equal(balance(negative, negative.lines[0], '2026-03').opening, 500);
+  validateTransition(next, validateBudget(negative));
+});
+test('corrections reject closed/unopened months, non-funds, unsafe amounts and historical tampering', () => {
+  const before = validateBudget(fixture());
+  for (const period of ['2026-01', '2026-03']) assert.throws(() => setFundCarryover(before, 'fund', period, 100));
+  assert.throws(() => setFundCarryover(before, 'missing', '2026-02', 100));
+  for (const amount of [0.5, NaN, 1e13]) assert.throws(() => setFundCarryover(before, 'fund', '2026-02', amount));
+  assert.throws(() => validateTransition(before, { ...before, fundAdjustments: { '2026-01': { fund: 500 } } }));
+  assert.throws(() => validateBudget({ ...before, fundAdjustments: { '2026-02': { missing: 500 } } }));
+  assert.throws(() => validateBudget({ ...before, fundAdjustments: { '2025-12': { fund: 500 } } }));
+});
+test('optional targets round-trip independently of amounts and can be cleared', () => {
+  const before = validateBudget(fixture());
+  const next = validateBudget({ ...before, lines: [{ ...before.lines[0], targetCents: 100000 }] });
+  validateTransition(before, next);
+  assert.equal(validateBudget(JSON.parse(JSON.stringify(next))).lines[0].targetCents, 100000);
+  assert.deepEqual(balance(next, next.lines[0], '2026-02'), balance(before, before.lines[0], '2026-02'));
+  validateTransition(next, before);
+  assert.throws(() => validateBudget({ ...before, lines: [{ ...before.lines[0], targetCents: -1 }] }));
+  assert.throws(() => validateBudget({ ...before, lines: [{ ...before.lines[0], carryover: false, openingCents: 0, targetCents: 100 }] }));
+});
