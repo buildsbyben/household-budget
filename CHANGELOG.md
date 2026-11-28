@@ -1,8 +1,18 @@
 # Changelog
 
-Versioned changes start with the existing application baseline. Earlier commits remain in Git history; they are not retroactively presented as published releases.
+This changelog records the application baseline and earlier feature changes. Historical entries do not imply that their tags or development commits are included in this independently prepared repository.
 
 ## [Unreleased]
+
+Planned release: **1.0.1**. Not yet tagged or released.
+
+- License project code under MIT and preserve third-party notices.
+- Clarify the introduction, everyday budgeting workflow, hosting requirements, privacy benefits and limitations, and manual update path. Document owner-reported free-tier use with workload and provider-limit qualifications.
+- Correct deployment/license documentation and remove unused legacy icon variants while retaining browser fallback icons.
+- Reduce unattended refreshes with activity-aware intervals and failure backoff; preserve prompt focus/reconnect checks, authentication, editing guards and conflict/retry recovery.
+- Skip unchanged client edits and the redundant immediate read after a successful save; keep revision/checkpoint protection for real changes.
+- Add migration `0006_login_cleanup_index.sql` to index expired login-attempt cleanup. Review/apply it before deployment; no credential, rate-limit, retention or budget-document changes. Existing 1.0.0 code remains compatible with the added index; never rewind budget or authentication data to roll back code.
+- Add synthetic database-cost and phone/desktop refresh regression checks. No dependency changes; hosted CPU/free-tier acceptance is not yet established.
 
 ## [1.0.0] - 2026-11-28
 
@@ -10,7 +20,7 @@ Versioned changes start with the existing application baseline. Earlier commits 
 - Add a minimal installation-repository template with manual Verify / Deploy workflows, published-release selection, exact commit/tag/package verification and credential-free installation checks.
 - Preserve existing-target, binding, authentication, pending-migration and hosted-asset checks; add an explicit local command path for owners not using GitHub Actions.
 - No budget calculations, account behavior, database schema or migrations change from 0.6.0. About displays version 1.0.0 and links to the canonical source repository. Existing installations retain their Worker, URL, database and secrets.
-- Repository remains private and unlicensed pending a separate publication decision. No new email feature or in-app updater is included.
+- At this baseline, public publication and licensing were still pending; the planned release above adds MIT licensing. No new email feature or in-app updater is included.
 
 ## [0.6.0] - 2026-11-28
 

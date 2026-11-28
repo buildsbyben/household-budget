@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { type Budget, type Transaction, monthInZone } from '../shared/budget.ts';
 import { activeBudgetMonth } from '../shared/closeout.ts';
-import { validateBudget } from '../shared/budget-document.ts';
+import { canonical, validateBudget } from '../shared/budget-document.ts';
 import { demoBudget } from '../shared/demo.ts';
 import { useAccounts, AccountProfile } from './accounts.tsx';
 import { backupPath, restoreBudgetMonth, type BackupReference } from '../shared/backups.ts';
 import { monthLabel } from '../shared/budget.ts';
+import { refreshDelay } from '../shared/refresh-policy.ts';
 import { StartupSplash } from './startup-splash.tsx';
 const legacyKey = 'household-budget-prototype-v1';
 type Pending = { budget: Budget; expectedVersion: number; operationId: string; restoreVersion?: number; restoreBackup?: BackupReference };
@@ -38,18 +39,19 @@ export function SharedBudgetGate({ children }: { children: React.ReactNode }) {
   const versionRef = useRef(0), pending = useRef<Pending | null>(null), flight = useRef(false), failure = useRef(false), timer = useRef<ReturnType<typeof setTimeout> | null>(null), mounted = useRef(true), loadingRemote = useRef(false), durable = useRef(true);
   // Keep the exact in-flight identity even if newer edits replace the queued draft.
   const uncertain = useRef<Pending | null>(null);
+  const lastRemote = useRef(0), lastActivity = useRef(Date.now()), refreshFailures = useRef(0);
   const recoveryDialog = useRef<HTMLDialogElement>(null), unreadable = useRef<string | null>(null);
   const [legacyRaw] = useState(() => { try { return localStorage.getItem(legacyKey); } catch { return null; } });
   const key = `household-budget-unsaved:${user?.id ?? 'demo'}`;
   function persist() { try { if (pending.current) localStorage.setItem(key, JSON.stringify({ ...pending.current, ...(uncertain.current ? { retry: uncertain.current } : {}) })); else localStorage.removeItem(key); durable.current = true; } catch { durable.current = false; } }
   function accept(next: Budget, revision: number) { versionRef.current = revision; setVersion(revision); setBudget(next); setPhase('ready'); }
-  async function remote(knownVersion?: number) { return readResponse(await fetch('/api/budget', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000), ...(knownVersion === undefined ? {} : { headers: { 'X-Budget-Version': String(knownVersion) } }) })); }
+  async function remote(knownVersion?: number) { lastRemote.current = Date.now(); return readResponse(await fetch('/api/budget', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000), ...(knownVersion === undefined ? {} : { headers: { 'X-Budget-Version': String(knownVersion) } }) })); }
   async function refreshRemote(force = false) {
     if (document.visibilityState === 'hidden' || demo || loadingRemote.current || pending.current || flight.current || failure.current || (!force && document.querySelector('form, [role=dialog], dialog[open], input:focus, textarea:focus, select:focus, [contenteditable=true]:focus'))) return;
     loadingRemote.current = true;
-    try { const data = await remote(versionRef.current); if (!mounted.current || pending.current || flight.current || (!force && document.querySelector('form, [role=dialog], dialog[open], input:focus, textarea:focus, select:focus, [contenteditable=true]:focus'))) return;
+    try { const data = await remote(versionRef.current); refreshFailures.current = 0; if (!mounted.current || pending.current || flight.current || (!force && document.querySelector('form, [role=dialog], dialog[open], input:focus, textarea:focus, select:focus, [contenteditable=true]:focus'))) return;
       if (data.budget && data.version > versionRef.current) accept(validateBudget(data.budget), data.version);
-    } catch { /* Saves surface actionable failures; transient background checks do not discard the displayed version. */ }
+    } catch { refreshFailures.current++; /* Saves surface actionable failures; transient background checks do not discard the displayed version. */ }
     finally { loadingRemote.current = false; }
   }
   async function flush() {
@@ -71,6 +73,7 @@ export function SharedBudgetGate({ children }: { children: React.ReactNode }) {
       if (pending.current?.operationId === submitted.operationId) pending.current = null;
       else if (pending.current) pending.current = { ...pending.current, expectedVersion: data.version, operationId: crypto.randomUUID() };
       persist(); setRecovered(false); setError('');
+      lastRemote.current = Date.now(); refreshFailures.current = 0;
     } catch (problem) {
       if (!mounted.current) return;
       // An uncertain response retries this exact operation, never invents a second save.
@@ -80,13 +83,19 @@ export function SharedBudgetGate({ children }: { children: React.ReactNode }) {
       if (mounted.current) {
         setSaving(Boolean(pending.current));
         if (pending.current && !failure.current) timer.current = setTimeout(() => void flush(), 200);
-        else if (!pending.current) void refreshRemote();
+        // The accepted save already supplies the authoritative version.
+        // The next background check catches changes from other members.
       }
     }
   }
   function save(next: Budget) {
     if (failure.current) return;
-    const validated = validateBudget(next); setBudget(validated);
+    const validated = validateBudget(next);
+    // Avoid writing a new revision/checkpoint for an unchanged edit. Compare the
+    // newest queued draft first so reverting an in-flight edit still gets saved.
+    const latest = pending.current?.budget ?? budget;
+    if (latest && canonical(validated) === canonical(latest)) return;
+    setBudget(validated);
     if (demo) { try { localStorage.setItem(legacyKey, JSON.stringify(validated)); setError(''); } catch { setError('Could not save on this device. Download a backup before closing this tab.'); } return; }
     pending.current = { budget: validated, expectedVersion: versionRef.current, operationId: crypto.randomUUID() };
     persist(); setSaving(true);
@@ -117,10 +126,28 @@ export function SharedBudgetGate({ children }: { children: React.ReactNode }) {
   useEffect(() => { mounted.current = true; void load(); return () => { mounted.current = false; if (timer.current) clearTimeout(timer.current); }; }, [demo, user?.id]);
   useEffect(() => {
     if (demo || phase !== 'ready') return;
-    const check = () => { void refreshRemote(); }, beforeUnload = (event: BeforeUnloadEvent) => { if (pending.current) { event.preventDefault(); event.returnValue = ''; } };
-    document.addEventListener('visibilitychange', check);
-    const interval = setInterval(check, 15000); window.addEventListener('focus', check); window.addEventListener('online', check); window.addEventListener('beforeunload', beforeUnload);
-    return () => { document.removeEventListener('visibilitychange', check); clearInterval(interval); window.removeEventListener('focus', check); window.removeEventListener('online', check); window.removeEventListener('beforeunload', beforeUnload); };
+    const check = () => {
+      if (Date.now() - lastRemote.current >= refreshDelay(Date.now() - lastActivity.current, refreshFailures.current)) void refreshRemote();
+    };
+    const resume = () => {
+      if (document.visibilityState === 'hidden') return;
+      lastActivity.current = Date.now(); refreshFailures.current = 0; void refreshRemote();
+    };
+    const activity = () => {
+      const idle = Date.now() - lastActivity.current; lastActivity.current = Date.now();
+      if (idle >= 60_000) void refreshRemote();
+    };
+    const beforeUnload = (event: BeforeUnloadEvent) => { if (pending.current) { event.preventDefault(); event.returnValue = ''; } };
+    document.addEventListener('visibilitychange', resume);
+    const interval = setInterval(check, 15000);
+    window.addEventListener('focus', resume); window.addEventListener('online', resume); window.addEventListener('beforeunload', beforeUnload);
+    const activityEvents = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+    for (const event of activityEvents) window.addEventListener(event, activity, { passive: true });
+    return () => {
+      document.removeEventListener('visibilitychange', resume); clearInterval(interval);
+      window.removeEventListener('focus', resume); window.removeEventListener('online', resume); window.removeEventListener('beforeunload', beforeUnload);
+      for (const event of activityEvents) window.removeEventListener(event, activity);
+    };
   }, [phase, demo]);
   useEffect(() => { const dialog = recoveryDialog.current; if (!dialog) return; if (error && phase === 'ready' && !demo && !dialog.open) dialog.showModal(); else if ((!error || phase !== 'ready') && dialog.open) dialog.close(); }, [error, phase, demo]);
   async function initialize(next: Budget) {

@@ -1,6 +1,10 @@
 # Household Budget
 
-A self-hosted, manual zero-based budget for one household. Built with React, TypeScript, a Cloudflare Worker and D1. No bank connections, public signup or hosted multi-tenancy.
+Privacy-focused, self-hosted budgeting for one household. Plan spending, record transactions manually, and manage savings without connecting bank accounts.
+
+Household Budget is for people who want to give their money a purpose and control their own budgeting installation instead of relying on a centrally operated budgeting service. Household members share one budget through separate logins. You enter income and spending yourself; the app does not fetch bank transactions or move money.
+
+Built with React, TypeScript, a Cloudflare Worker and D1. The supported deployment runs in **your own Cloudflare account**. This is not a local-only desktop app or a ready-made hosted subscription.
 
 ## Features
 
@@ -13,7 +17,45 @@ A self-hosted, manual zero-based budget for one household. Built with React, Typ
 
 Each installation owns its database, configuration and credentials. Browser previews use synthetic data and do not provide shared saving or authentication. The authenticated application requires an explicitly configured Worker and D1 database. No offline synchronization is provided.
 
-## Development
+## Privacy and household control
+
+Built with privacy and household control in mind. Run your own installation, keep your budget in your own Cloudflare account, and track spending without connecting bank accounts. The app includes no advertising or built-in usage analytics.
+
+**Privacy-focused does not mean end-to-end encrypted.** Your browser sends budget data to your installation's backend, which stores it in Cloudflare D1. The backend can read that data; Cloudflare provides the hosting and manages database encryption. Installation administrators with infrastructure access can access stored records. Browser recovery drafts and downloaded exports can also contain sensitive information.
+
+Read [Privacy and data handling](docs/PRIVACY.md) for the data flow, browser storage, hosting boundaries and owner responsibilities. Self-hosting gives you control over an installation; it does not remove the need to trust your hosting provider or secure your accounts and devices.
+
+## Start here
+
+| What you want to do | Where to start |
+| --- | --- |
+| Use an existing household installation | Ask its owner for the app URL and your login; follow the walkthrough below. |
+| Host your own household | Read [deployment](docs/DEPLOYMENT.md) and [account setup](docs/AUTH.md). |
+| Update an existing installation | Follow [version-pinned updates](docs/UPDATES.md); updates are manual. |
+| Explore or contribute to the source | Use the development commands below and read [Contributing](CONTRIBUTING.md). |
+
+### Everyday budgeting
+
+1. **Set up the plan.** In Budget, choose the open month, organize your categories/items, and enter planned income and allocations. Zero-based budgeting means assigning the money you plan to receive to spending, savings or other purposes—not spending your bank balance down to zero.
+2. **Record what happens.** Add income when received and enter expenses or refunds against the appropriate item. The app does not import transactions automatically from your bank.
+3. **Review the difference.** Compare planned, spent and remaining amounts. Open an item for its transactions and details; use Transactions to search across recorded months.
+4. **Keep savings and future expenses visible.** Use savings goals and carryover items for money reserved beyond the current month. Account balance summaries show budget allocations, not independently reconciled bank balances.
+5. **Close the month deliberately.** Review the closeout calculation and resolve overspending before confirming. Start the next month with a blank plan or a prior plan; closed months remain available in History.
+6. **Keep independent exports.** Download your budget through Settings → Export data and store it privately. Budget JSON exports do not replace a complete account/database recovery plan.
+
+### Hosting requirements
+
+You need your own Cloudflare account, a Worker and D1 database, Node 24 or newer, and enough terminal familiarity to configure an installation and run setup commands. GitHub is optional for deployment automation; it is not required to use the running app. Provider usage limits and charges depend on your account and usage; this project does not promise unlimited free hosting.
+
+**Free-tier hosting:** Household Budget can run on Cloudflare's free Workers and D1 tiers. A current household installation is running on the free tier, as reported by its owner. Your mileage may vary depending on usage, budget/history size, other applications sharing your account's allowances, and Cloudflare's current limits—including per-request CPU limits. This is not a guarantee that every installation or workload will stay within the free tier. Monitor your usage and consult [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
+
+The owner is responsible for maintaining access, updates and backups. Setup is documented but is not a one-click managed service. Independent-account installation and provider-level disaster-recovery rehearsal remain outstanding; local and CI tests are not a substitute for validating your own installation.
+
+Follow [deployment](docs/DEPLOYMENT.md), [account setup and recovery](docs/AUTH.md), and [shared storage](docs/SHARED-BUDGET.md). Use your own installation configuration and credentials, never test credentials or demo configuration for a real household.
+
+Source CI checks never deploy a household. Installations choose a published version and exact commit; updates are manual through a small separate installation repository or a local checkout. See [versioned updates](docs/UPDATES.md) and the [installation template](installation-template/README.md). No database migrations are applied automatically.
+
+## Development preview
 
 Use Node 24 or newer:
 
@@ -22,7 +64,9 @@ npm ci --include=dev --include=optional
 npm run dev
 ```
 
-Open the loopback URL printed by Vite. To verify the application:
+Open the loopback URL printed by Vite. This is a frontend preview, **not an authenticated shared household**; do not enter real financial data into a preview. For a real installation, follow the hosting instructions above.
+
+To verify the source:
 
 ```sh
 npm run check
@@ -32,24 +76,7 @@ npm run test:browser
 
 Checks cover domain behavior, types, builds, Worker authentication/storage against disposable local D1, and a Worker dry run. Browser regressions use synthetic accounts and intercepted requests at phone and desktop sizes. Chromium sandboxing stays enabled; `BROWSER_EXECUTABLE` optionally selects an installed sandbox-capable Chromium. Screenshots belong in ignored `test-results/`.
 
-## Install and maintain
-
-Follow [deployment](docs/DEPLOYMENT.md), [account setup and recovery](docs/AUTH.md), and [shared storage](docs/SHARED-BUDGET.md). Copy the installation example to the ignored configuration filename and supply your own account settings. Never use test credentials or demo configuration for a household installation.
-
-This repository is the single application source. CI checks require no deployment credentials and never deploy a household. Installations choose a published version and exact commit; updates are manual, using a small separate installation repository or a local checkout. See [versioned updates](docs/UPDATES.md) and the [installation template](installation-template/README.md). No database migrations are applied automatically.
-
-## Project documentation
-
-- [Project scope](docs/PLAN.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security reporting](SECURITY.md)
-- [Releases](docs/RELEASING.md) and [changelog](CHANGELOG.md)
-- [Publication checklist](docs/OPEN-SOURCE.md)
-- [Third-party notices](docs/third-party/README.md)
-
-## License
-
-Household Budget is licensed under the [MIT License](LICENSE). Third-party components and artwork retain their own licenses; see [third-party notices](docs/third-party/README.md).
+## Feature details
 
 ### Transaction search
 
@@ -71,3 +98,18 @@ Transaction entry uses a searchable budget-item field. Search words across item 
 ### In-app dropdowns
 
 Dropdowns use the same in-app styling across forms. Short lists stay simple touch/keyboard choices; lists with more than six choices add word search. Timezones and transaction items always support search. Choose a result explicitly; Escape restores the selected value, and unresolved searches cannot be submitted.
+
+## Project documentation
+
+- [Project scope](docs/PLAN.md)
+- [Contributing](CONTRIBUTING.md)
+- [Resource use and efficiency](docs/EFFICIENCY.md)
+- [Privacy and data handling](docs/PRIVACY.md)
+- [Security reporting](SECURITY.md)
+- [Releases](docs/RELEASING.md) and [changelog](CHANGELOG.md)
+- [Publication checklist](docs/OPEN-SOURCE.md)
+- [Third-party notices](docs/third-party/README.md)
+
+## License
+
+Household Budget is licensed under the [MIT License](LICENSE). Third-party components and artwork retain their own licenses; see [third-party notices](docs/third-party/README.md).
