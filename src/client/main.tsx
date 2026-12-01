@@ -42,6 +42,7 @@ document.addEventListener('keydown', event => {
 import { itemLocation, parseNavigation, type Tab, type SettingsPage, type Navigation } from '../shared/navigation.ts';
 
 const settingsTitles: Record<SettingsPage, string> = { menu: 'Settings', balances: 'Account balances', organization: 'Budget organization', profile: 'Profile', preferences: 'Budget preferences', export: 'Export data', users: 'Household users', onboarding: 'Onboarding preview' };
+const shortMonthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
 function NavIcon({ name }: { name: 'budget' | 'transactions' | 'profile' | 'settings' | 'plus' | 'history' }) {
   const paths = { settings: 'M10 2h4l.5 2.3 2 1.2 2.3-.7 2 3.4-1.8 1.6v2.4l1.8 1.6-2 3.4-2.3-.7-2 1.2L14 20h-4l-.5-2.3-2-1.2-2.3.7-2-3.4L5 12.2V9.8L3.2 8.2l2-3.4 2.3.7 2-1.2L10 2ZM16 11a4 4 0 1 1-8 0 4 4 0 0 1 8 0', budget: 'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z', transactions: 'M5 4h14v16H5ZM8 8h8M8 12h8M8 16h5', profile: 'M20 21v-2a6 6 0 0 0-6-6h-4a6 6 0 0 0-6 6v2M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0', plus: 'M12 5v14M5 12h14', history: 'M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7M12 7v5l3 2' };
   return <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
@@ -62,7 +63,7 @@ function ActivityCalendarIcon() {
 function paymentDateLabel(value: string) {
   const date = new Date(`${value}T12:00:00Z`), day = date.getUTCDate();
   const suffix = day % 100 >= 11 && day % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] ?? 'th');
-  return `${new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(date)} ${day}${suffix}`;
+  return `${shortMonthFormat.format(date)} ${day}${suffix}`;
 }
 function AmountViewIcon({ view }: { view: 'planned' | 'spent' | 'remaining' }) {
   const paths = { planned: 'M8 4H5v17h14V4h-3M9 2h6v5H9ZM8 11h8M8 15h5', spent: 'M5 3h14v18l-3-2-4 2-4-2-3 2ZM8 7h8M8 11h8M8 15h4', remaining: 'M3 6h16v14H3ZM3 6V4h13v2M15 11h6v5h-6ZM17 13.5h1' };
@@ -272,7 +273,7 @@ function App() {
       const entryMonth = entry.date.slice(0, 7);
       if (!linesByMonth.has(entryMonth)) linesByMonth.set(entryMonth, new Map(monthLines(budget, entryMonth).map(line => [line.id, line])));
       const name = linesByMonth.get(entryMonth)?.get(entry.lineId)?.name || 'Transaction';
-      const searchable = [entry.payee, entry.note, name, entry.date, monthLabel(entryMonth), formatMoney(entry.amountCents, budget.currency), (entry.amountCents / 100).toFixed(2)].join(' ').toLocaleLowerCase();
+      const searchable = terms.length ? [entry.payee, entry.note, name, entry.date, monthLabel(entryMonth), formatMoney(entry.amountCents, budget.currency), (entry.amountCents / 100).toFixed(2)].join(' ').toLocaleLowerCase() : '';
       return terms.every(term => searchable.includes(term)) ? [{ entry, name, readOnly: !!budget.monthClosures?.[entryMonth] || (budget.activeMonth !== undefined && budget.activeMonth !== entryMonth) }] : [];
     });
   }, [tab, transactionQuery, budget, entries]);
@@ -318,7 +319,7 @@ function App() {
   }, [activeMonth]);
   const readOnly = !!archive || month !== activeMonth || !!budget.monthClosures?.[month];
   const plannedRemainder = useMemo(() => summary(budget, month).left, [budget, month]);
-  const closing = closeoutPreview(budget, month, closeBasis, closeChoices, closeUnspent);
+  const closing = useMemo(() => closeoutPreview(budget, month, closeBasis, closeChoices, closeUnspent), [budget, month, closeBasis, closeChoices, closeUnspent]);
   const unspentChoiceIncomplete = closing.availableUnspent > 0 && (!closeAction || closeAction === 'transaction' || (closeAction === 'contribute' && closing.allocatedUnspent === 0));
   const overspentItems = [...closing.unused.filter(item => item.amountCents < 0).map(item => ({ ...item, amountCents: -item.amountCents })), ...closing.deficits];
   const overspentTotal = overspentItems.reduce((sum, item) => sum + item.amountCents, 0);
@@ -449,7 +450,7 @@ function App() {
             <button className="detail-option detail-favorite" role="switch" aria-checked={selectedLine.favorite} aria-label="Favorite" onClick={() => save({ ...budget, lines: budget.lines.map(line => line.id === selectedLine.id ? { ...line, favorite: !line.favorite } : line) })}><span className="detail-option-icon favorite-icon" aria-hidden="true">★</span><strong>Favorite</strong><span className="detail-switch" aria-hidden="true"><span /></span></button>
           </div>
           <label className="detail-note"><span className="sr-only">Note for {selectedLine.name} in {monthLabel(month)}</span><textarea aria-label="Item note" placeholder="Add a note" maxLength={500} rows={2} readOnly={readOnly} value={budget.lineNotes?.[month]?.[selectedLine.id] ?? ''} onChange={event => save({ ...budget, lineNotes: { ...budget.lineNotes, [month]: { ...budget.lineNotes?.[month], [selectedLine.id]: event.target.value } } })} /></label>
-          <section className="detail-section detail-activity-card"><h3>Activity this month</h3>{selectedEntries.length ? <ul className="detail-activity">{selectedEntries.map(t => { const date = new Date(`${t.date}T12:00:00Z`); return <li key={t.id}><time className="detail-date" dateTime={t.date}><ActivityCalendarIcon /><span>{new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(date)}</span><strong>{date.getUTCDate()}</strong></time><div><strong>{t.payee || (t.kind === 'refund' ? 'Refund' : selectedLine.name)}</strong>{t.note && <small>{t.note}</small>}<small className="transaction-author">Added by {t.addedBy?.name || t.addedBy?.username || 'Not recorded'}</small></div><div className="detail-activity-actions"><span className={t.kind === 'expense' ? 'negative' : undefined}>{t.kind === 'expense' ? '−' : '+'}{money(t.amountCents)}</span>{!readOnly && <button className="text-button" aria-label={`Remove ${t.payee || 'transaction'} on ${t.date}`} onClick={() => deleteEntry(t)}>Remove</button>}</div></li>; })}</ul> : <p className="detail-empty">No transactions for this item this month.</p>}</section>
+          <section className="detail-section detail-activity-card"><h3>Activity this month</h3>{selectedEntries.length ? <ul className="detail-activity">{selectedEntries.map(t => { const date = new Date(`${t.date}T12:00:00Z`); return <li key={t.id}><time className="detail-date" dateTime={t.date}><ActivityCalendarIcon /><span>{shortMonthFormat.format(date)}</span><strong>{date.getUTCDate()}</strong></time><div><strong>{t.payee || (t.kind === 'refund' ? 'Refund' : selectedLine.name)}</strong>{t.note && <small>{t.note}</small>}<small className="transaction-author">Added by {t.addedBy?.name || t.addedBy?.username || 'Not recorded'}</small></div><div className="detail-activity-actions"><span className={t.kind === 'expense' ? 'negative' : undefined}>{t.kind === 'expense' ? '−' : '+'}{money(t.amountCents)}</span>{!readOnly && <button className="text-button" aria-label={`Remove ${t.payee || 'transaction'} on ${t.date}`} onClick={() => deleteEntry(t)}>Remove</button>}</div></li>; })}</ul> : <p className="detail-empty">No transactions for this item this month.</p>}</section>
           {!inlineDetails && <div className="detail-add-anchor"><button className="detail-add" disabled={readOnly} aria-label={selectedLine.section === 'Income' ? 'Record income' : 'Add transaction for this item'} onClick={() => openEntry(selectedLine.id, true)}><NavIcon name="plus" /></button></div>}
         </div>
       </> : null;

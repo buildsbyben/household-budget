@@ -2,6 +2,8 @@
 
 Privacy-focused, self-hosted budgeting for one household. Plan spending, record transactions manually, and manage savings without connecting bank accounts.
 
+I built Household Budget for my own household and am sharing it for people who want the same hands-on approach. My goal is to keep the everyday work straightforward: plan the month, record what happens, and see where things stand.
+
 Household Budget is for people who want to give their money a purpose and control their own budgeting installation instead of relying on a centrally operated budgeting service. Household members share one budget through separate logins. You enter income and spending yourself; the app does not fetch bank transactions or move money.
 
 Built with React, TypeScript, a Cloudflare Worker and D1. The supported deployment runs in **your own Cloudflare account**. This is not a local-only desktop app or a ready-made hosted subscription.
@@ -34,19 +36,19 @@ Built with privacy and household control in mind. Run your own installation, kee
 
 **Privacy-focused does not mean end-to-end encrypted.** Your browser sends budget data to your installation's backend, which stores it in Cloudflare D1. The backend can read that data; Cloudflare provides the hosting and manages database encryption. Installation administrators with infrastructure access can access stored records. Browser recovery drafts and downloaded exports can also contain sensitive information.
 
-Read [Privacy and data handling](docs/PRIVACY.md) for the data flow, browser storage, hosting boundaries and owner responsibilities. Self-hosting gives you control over an installation; it does not remove the need to trust your hosting provider or secure your accounts and devices.
+Read [Privacy and data handling](docs/PRIVACY.md) for the data flow, browser storage, hosting boundaries and installation-owner responsibilities. Self-hosting gives you control over an installation; it does not remove the need to trust your hosting provider or secure your accounts and devices.
 
 ## Deploy your own
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/buildsbyben/household-budget)
 
-Create a separate installation in your own Cloudflare account. Read the [installation checklist](docs/DEPLOY-BUTTON.md) before starting: database migrations, the app address, a private secret, and first-owner setup still need configuration. The full button flow is awaiting hosted verification; do not enter real household data until your installation passes the checklist.
+Create a separate installation in your own Cloudflare account. Read the [installation checklist](docs/DEPLOY-BUTTON.md) before starting: database migrations, the app address, a private secret, and first-owner setup still need configuration. The public button has been tested through provisioning, deployment, and first-admin setup. Check your own installation before entering real household data.
 
 ## Start here
 
 | What you want to do | Where to start |
 | --- | --- |
-| Use an existing household installation | Ask its owner for the app URL and your login; follow the walkthrough below. |
+| Use an existing household installation | Ask your installation administrator for the app URL and your login; follow the walkthrough below. |
 | Host your own household | Read [deployment](docs/DEPLOYMENT.md) and [account setup](docs/AUTH.md). |
 | Update an existing installation | Follow [version-pinned updates](docs/UPDATES.md); updates are manual. |
 | Explore or contribute to the source | Use the development commands below and read [Contributing](CONTRIBUTING.md). |
@@ -64,11 +66,15 @@ Create a separate installation in your own Cloudflare account. Read the [install
 
 You need your own Cloudflare account, a Worker and D1 database, Node 24 or newer, and enough terminal familiarity to configure an installation and run setup commands. GitHub is optional for deployment automation; it is not required to use the running app. Provider usage limits and charges depend on your account and usage; this project does not promise unlimited free hosting.
 
-**Free-tier hosting:** Household Budget can run on Cloudflare's free Workers and D1 tiers. My current installation is running on the free tier, but your mileage may vary depending on usage, budget/history size, other applications sharing your account's allowances, and Cloudflare's current limits—including per-request CPU limits. This is not a guarantee that every installation or workload will stay within the free tier. Monitor your usage and consult [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
+**Free-tier hosting:** I have been using my installation on Cloudflare’s free tier for several weeks without issues, including before the latest efficiency improvements. Your mileage may vary: usage, budget/history size, other projects sharing your account, and Cloudflare’s limits all matter. Staging measurements exceeded the documented Free-plan CPU allowance on some requests, particularly password checks, so successful use is not a guarantee of free hosting. See [measured limitations](docs/EFFICIENCY.md#hosted-release-readiness-sample).
 
-A guided [Deploy to Cloudflare installation path](docs/DEPLOY-BUTTON.md) is prepared for fresh-install testing. The button requires public source; it is not yet hosted-acceptance verified.
+**If you need more headroom:** Cloudflare Workers Paid starts at **$5 USD per month per account**, as checked on December 1, 2026. Its higher per-request CPU allowance addresses the specific Free-plan limit discussed above without weakening password security. This is an account-wide developer-platform plan, not a subscription to Household Budget: its included usage can also support your other Cloudflare projects. If you already pay for Workers, you do not need a separate base subscription for this app. Usage above included allowances and other services can add charges; $5 is a starting price, not a guaranteed total. Check current [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [CPU limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time), and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
 
-The owner is responsible for maintaining access, updates and backups. Setup is documented but is not a one-click managed service. Independent-account installation and provider-level disaster-recovery rehearsal remain outstanding; local and CI tests are not a substitute for validating your own installation.
+For someone already building on Cloudflare, sharing that hosting plan across projects may be more useful than paying a separate budgeting-app subscription. The trade-off is that you manage this installation, updates, and backups yourself.
+
+The guided [Deploy to Cloudflare installation path](docs/DEPLOY-BUTTON.md) has been exercised using this public source. It still requires the configuration and setup steps in the checklist.
+
+You are responsible for access, updates, and backups for your installation. Setup is documented but is not a one-click managed service. Local and CI checks do not replace testing your own installation and recovery plan.
 
 Follow [deployment](docs/DEPLOYMENT.md), [account setup and recovery](docs/AUTH.md), and [shared storage](docs/SHARED-BUDGET.md). Use your own installation configuration and credentials, never test credentials or demo configuration for a real household.
 
@@ -93,7 +99,7 @@ npx playwright install --with-deps chromium
 npm run test:browser
 ```
 
-Checks cover domain behavior, types, builds, Worker authentication/storage against disposable local D1, and a Worker dry run. Browser regressions use synthetic accounts and intercepted requests at phone and desktop sizes. Chromium sandboxing stays enabled; `BROWSER_EXECUTABLE` optionally selects an installed sandbox-capable Chromium. Screenshots belong in ignored `test-results/`.
+Checks cover domain behavior, types, builds, Worker authentication/storage against disposable local D1, and a Worker dry run. Browser regressions use synthetic accounts and intercepted requests at phone and desktop sizes. Chromium sandboxing stays enabled; `BROWSER_EXECUTABLE` optionally selects an installed sandbox-capable Chromium. Test screenshots belong in ignored `test-results/`; reviewed public examples using fictional data live in `docs/screenshots/`.
 
 ## Feature details
 

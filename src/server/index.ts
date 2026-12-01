@@ -2,7 +2,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { initialSetup, setupRequired } from './initial-setup.ts';
 import { accountBody, RequestBodyError } from './request-body.ts';
 import { budgetStorage } from './budget-storage.ts';
-import { createAuth, normalizedUsername, type AuthEnv } from './auth.ts';
+import { createAuth, validateAuthEnv, normalizedUsername, type AuthEnv } from './auth.ts';
 interface Env extends Partial<AuthEnv> { ASSETS: { fetch(request: Request): Promise<Response> }; DEMO_MODE?: string; SETUP_KEY?: string }
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 export default {
@@ -14,12 +14,13 @@ export default {
       return json({ error: 'Accounts and shared saves are not connected in this preview.' }, 503);
     }
     try {
-      const auth = createAuth(env);
+      validateAuthEnv(env);
       if (url.origin !== env.APP_ORIGIN) return json({ error: 'Use the configured application address.' }, 403);
       if (!['GET', 'POST'].includes(request.method)) return json({ error: 'Method not allowed.' }, 405);
       if (request.method === 'POST' && (request.headers.get('Origin') !== env.APP_ORIGIN || !request.headers.get('Content-Type')?.startsWith('application/json'))) return json({ error: 'Same-origin JSON request required.' }, 403);
       if (url.pathname === '/api/config' && request.method === 'GET') return json({ mode: 'accounts', sessionDays: Number(env.SESSION_DAYS ?? 14), setupRequired: await setupRequired(env.DB!) });
       if (url.pathname === '/api/setup' && request.method === 'POST') return await initialSetup(request, env);
+      const auth = createAuth(env);
       // Only expose essential library routes: no signup, role changes, deletion,
       // email reset, generic user edits, or impersonation.
       const publicAuth = new Set(['/api/auth/sign-in/username', '/api/auth/sign-out', '/api/auth/change-password']);

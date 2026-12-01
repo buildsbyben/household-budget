@@ -61,26 +61,27 @@ export async function budgetStorage(request: Request, db: D1Database, member: Me
   if (body.restoreVersion !== undefined) {
     const archived = await db.prepare('SELECT document FROM budget_revision WHERE version = ?').bind(body.restoreVersion).first<{ document: string }>();
     if (!archived) return json({ error: 'That saved version is no longer available. No changes made.' }, 404);
-    if (canonical(JSON.parse(archived.document)) !== canonical(budget)) return json({ error: 'Restoration must exactly match the selected saved version.' }, 400);
+    if (canonical(JSON.parse(archived.document)) !== requestedDocument) return json({ error: 'Restoration must exactly match the selected saved version.' }, 400);
   }
   const previous = await db.prepare('SELECT * FROM household_budget WHERE id = 1').first<Row>();
   if (!previous && member.role !== 'admin') return json({ error: 'Your admin must set up the shared budget first.' }, 403);
   if ((previous?.version ?? 0) !== body.expectedVersion) return json({ error: 'The shared budget changed on another device. Your unsaved changes are preserved.', conflict: true }, 409);
+  const previousBudget: Budget | null = previous ? JSON.parse(previous.document) : null;
   if (body.restoreBackup !== undefined) {
     const ref = body.restoreBackup;
     if (!ref || !['weekly', 'monthly'].includes(ref.kind) || !/^\d{4}-\d{2}$/.test(ref.period) || !/^(final|\d{4}-\d{2}-\d{2})$/.test(ref.slot) || !previous) return json({ error: 'Choose a weekly or monthly recovery point.' }, 400);
     const archived = await db.prepare('SELECT document FROM budget_backup WHERE kind = ? AND period = ? AND slot = ?').bind(ref.kind, ref.period, ref.slot).first<{ document: string }>();
     if (!archived) return json({ error: 'That backup is no longer available. No changes made.' }, 404);
     try {
-      const expected = restoreBudgetMonth(JSON.parse(previous.document), JSON.parse(archived.document), ref);
-      if (canonical(expected) !== canonical(budget)) return json({ error: 'Recovery must exactly match the selected month preview.' }, 400);
+      const expected = restoreBudgetMonth(previousBudget!, JSON.parse(archived.document), ref);
+      if (canonical(expected) !== requestedDocument) return json({ error: 'Recovery must exactly match the selected month preview.' }, 400);
     } catch (error) { return json({ error: (error as Error).message }, 400); }
   }
 
-  if (previous && member.role !== 'admin' && canonical(JSON.parse(previous.document).historicalMonths) !== canonical(budget.historicalMonths)) return json({ error: 'Only your admin can import historical budgets.' }, 403);
+  if (previous && member.role !== 'admin' && canonical(previousBudget!.historicalMonths) !== canonical(budget.historicalMonths)) return json({ error: 'Only your admin can import historical budgets.' }, 403);
   const incoming = budget;
   if (previous && !restoring) {
-    const old: Budget = JSON.parse(previous.document);
+    const old = previousBudget!;
     const ids = new Set(old.transactions.map(entry => entry.id));
     const addedBy: NonNullable<Transaction['addedBy']> = { id: member.id, name: member.name, username: member.username };
     // Authenticate the actor, ignoring any creator supplied for a new entry.
@@ -89,7 +90,7 @@ export async function budgetStorage(request: Request, db: D1Database, member: Me
   }
   const transactionAuthors = authorUpdates(budget, incoming);
   const document = canonical(budget);
-  try { if (previous && !restoring) validateTransition(JSON.parse(previous.document), budget); } catch (error) { return json({ error: (error as Error).message }, 400); }
+  try { if (previous && !restoring) validateTransition(previousBudget!, budget); } catch (error) { return json({ error: (error as Error).message }, 400); }
   const now = Date.now(), calendar = backupCalendar(budget.timezone, new Date(now));
   const result = await db.prepare(`INSERT INTO household_budget(id, version, document, operation_id, content_hash, updated_by, updated_at, backup_day, backup_week)
     SELECT 1, 1, ?, ?, ?, ?, ?, ?, ? WHERE ? = 0 OR EXISTS (SELECT 1 FROM household_budget WHERE id = 1 AND version = ?)

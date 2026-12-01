@@ -1,6 +1,6 @@
 # Privacy and data handling
 
-Household Budget is designed for privacy-conscious, manual household budgeting. Each installation runs in its owner's Cloudflare account; there is no central Household Budget service receiving every installation's budget. These statements describe the supplied application, not independently modified copies or additional services an installation owner enables.
+Household Budget is designed for privacy-conscious, manual household budgeting. Each installation runs in its installation owner’s Cloudflare account; there is no central Household Budget service receiving every installation's budget. These statements describe the supplied application, not independently modified copies or additional services an installation owner enables.
 
 ## What the app does and does not send
 
@@ -8,7 +8,7 @@ Household Budget is designed for privacy-conscious, manual household budgeting. 
 - The Worker processes requests and stores household data in the installation's D1 database. Accounts, sessions and authentication/rate-limit metadata are also stored there; technical metadata can include IP addresses and user-agent information.
 - No bank connection, bank credential collection, advertising integration or built-in usage analytics is included. Better Auth telemetry is explicitly disabled in the application configuration.
 - Fonts/icons and application assets are bundled rather than loaded from third-party font or analytics services. Links to GitHub or Cloudflare open those services only when followed; those services have their own policies.
-- Source hosting and build tooling are separate from running the app. GitHub Actions and development/provider tools have their own processing, logging and telemetry settings. An owner can introduce additional logging or integrations; this document cannot promise that every installation has identical settings.
+- Source hosting and build tooling are separate from running the app. GitHub Actions and development/provider tools have their own processing, logging and telemetry settings. An installation owner can introduce additional logging or integrations; this document cannot promise that every installation has identical settings.
 
 ## Cloud-hosted, not zero-knowledge
 

@@ -20,12 +20,27 @@ export function authOptions(database: D1Database, origin: string, secret: string
     plugins: [username({ minUsernameLength: 3, maxUsernameLength: 30 }), admin()],
   };
 }
-export function createAuth(env: Partial<AuthEnv>) {
+// Cache only immutable service configuration, never users, sessions or authorization.
+// D1 binding identity and every security-relevant option delimit reuse.
+type AuthService = ReturnType<typeof betterAuth<ReturnType<typeof authOptions>>>;
+const services = new WeakMap<D1Database, { origin: string; secret: string; days: number; auth: AuthService }>();
+export function validateAuthEnv(env: Partial<AuthEnv>) {
   const days = Number(env.SESSION_DAYS ?? 14);
   if (!env.APP_ORIGIN || !env.DB || !env.AUTH_SECRET || env.AUTH_SECRET.length < 32 || ![7, 14, 30].includes(days)) throw new Error('Authentication is not configured.');
   const origin = new URL(env.APP_ORIGIN);
   if (origin.origin !== env.APP_ORIGIN || (origin.protocol !== 'https:' && !(origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname)))) throw new Error('Invalid application origin.');
-  return betterAuth(authOptions(env.DB, env.APP_ORIGIN, env.AUTH_SECRET, days));
+  return { database: env.DB, origin: env.APP_ORIGIN, secret: env.AUTH_SECRET, days };
+}
+export function createAuth(env: Partial<AuthEnv>) {
+  const { database, origin, secret, days } = validateAuthEnv(env);
+  const cached = services.get(database);
+  if (cached && cached.origin === origin && cached.secret === secret && cached.days === days) return cached.auth;
+  const auth = betterAuth(authOptions(database, origin, secret, days));
+  const entry = { origin, secret, days, auth };
+  services.set(database, entry);
+  // A transient initialization failure must not poison the isolate forever.
+  void auth.$context.catch(() => { if (services.get(database) === entry) services.delete(database); });
+  return auth;
 }
 export function normalizedUsername(value: unknown): string {
   if (typeof value !== 'string' || !/^[a-zA-Z0-9_.]{3,30}$/.test(value)) throw new Error('Use 3–30 letters, numbers, dots, or underscores for the username.');
