@@ -52,14 +52,28 @@ export function verifyReleaseCheckout(version: string, sha: string, packageVersi
   assert.equal(tag, sha, 'Release tag moved or does not match pinned commit.');
   assert.equal(dirty.trim(), '', 'Tracked release files were modified. Use a clean checkout.');
 }
-export async function run(dryRun = false, local = false) {
-  assertDeploymentContext(process.env, local);
-  const version = process.env.RELEASE_VERSION ?? '';
-  const sha = process.env.RELEASE_SHA ?? '';
+export function assertStagingContext(env: NodeJS.ProcessEnv, config: Config, head: string, dirty: string) {
+  assert.equal(env.GITHUB_ACTIONS, 'true');
+  assert.equal(env.GITHUB_EVENT_NAME, 'push');
+  assert.equal(env.GITHUB_REF, 'refs/heads/dev');
+  assert.equal(env.GITHUB_REPOSITORY, 'buildsbyben/household-budget');
+  assert.match(env.GITHUB_SHA ?? '', /^[0-9a-f]{40}$/);
+  assert.equal(head, env.GITHUB_SHA);
+  assert.equal(dirty.trim(), '');
+  assert.equal(config.name, 'household-budget-staging');
+  assert.ok(config.d1_databases[0].database_id === env.STAGING_DATABASE_ID, 'Staging database identity differs.');
+  assert.equal(new URL(config.vars.APP_ORIGIN).hostname.split('.')[0], config.name);
+}
+export async function run(dryRun = false, local = false, staging = false) {
+  if (!staging) assertDeploymentContext(process.env, local);
+  assert.ok(!(staging && local), 'Staging runs only in the guarded dev workflow.');
+  const version = staging ? 'dev' : process.env.RELEASE_VERSION ?? '';
+  const sha = staging ? process.env.GITHUB_SHA ?? '' : process.env.RELEASE_SHA ?? '';
   const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-  verifyReleaseCheckout(version, sha, JSON.parse(await readFile('package.json', 'utf8')).version,
+  if (!staging) verifyReleaseCheckout(version, sha, JSON.parse(await readFile('package.json', 'utf8')).version,
     git('rev-parse', 'HEAD'), git('rev-parse', `refs/tags/${version}^{commit}`), git('status', '--porcelain', '--untracked-files=no'));
   const config = validateConfig(JSON.parse(process.env.WORKER_DEPLOY_CONFIG ?? 'null'));
+  if (staging) assertStagingContext(process.env, config, git('rev-parse', 'HEAD'), git('status', '--porcelain', '--untracked-files=no'));
   const token = process.env.CLOUDFLARE_API_TOKEN; const account = process.env.CLOUDFLARE_ACCOUNT_ID;
   assert.ok(token && account && /^[0-9a-f]{32}$/.test(account), 'Deployment credentials are incomplete.');
   if (process.env.GITHUB_ACTIONS === 'true') {
@@ -70,7 +84,7 @@ export async function run(dryRun = false, local = false) {
     if (local) return true;
     const repo = process.env.GITHUB_REPOSITORY; const githubToken = process.env.GITHUB_TOKEN;
     assert.ok(repo && githubToken && /^[\w.-]+\/[\w.-]+$/.test(repo), 'GitHub revision verification is required.');
-    const response = await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/main`, { headers: { Authorization: `Bearer ${githubToken}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30000) });
+    const response = await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/${staging ? 'dev' : 'main'}`, { headers: { Authorization: `Bearer ${githubToken}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(30000) });
     assert.ok(response.ok, 'Cannot verify the current main revision.');
     return (await response.json() as { object: { sha: string } }).object.sha === process.env.GITHUB_SHA;
   };
@@ -117,22 +131,31 @@ export async function run(dryRun = false, local = false) {
     }
     return paths;
   };
-  for (const name of await assets()) {
-    const response = await fetch(`${config.vars.APP_ORIGIN}/${name}`, { signal: AbortSignal.timeout(30000) });
-    assert.ok(response.ok && Buffer.from(await response.arrayBuffer()).equals(await readFile(`dist/${name}`)), 'Hosted build differs from the checked revision.');
+  const paths = await assets();
+  let mismatches: string[] = [];
+  for (let attempt = 0; attempt < 13; attempt++) {
+    mismatches = [];
+    for (const name of paths) {
+      const response = await fetch(`${config.vars.APP_ORIGIN}/${name}`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(30000) });
+      if (!response.ok || !Buffer.from(await response.arrayBuffer()).equals(await readFile(`dist/${name}`))) mismatches.push(name);
+    }
+    if (!mismatches.length) break;
+    console.log(`Hosted assets still propagating (${mismatches.length} mismatches); read-only verification attempt ${attempt + 1}/13.`);
+    if (attempt < 12) await new Promise(resolve => setTimeout(resolve, 10000));
   }
+  assert.deepEqual(mismatches, [], 'Hosted build differs after bounded verification; inspect active version before redeploying.');
   for (const path of ['/api/session', '/api/budget', '/api/users']) {
     const response = await fetch(config.vars.APP_ORIGIN + path, { signal: AbortSignal.timeout(30000) });
     assert.equal(response.status, 401, 'Anonymous access was not denied.'); await response.body?.cancel();
   }
   const final = await cloud(`${worker}/deployments`);
   const deployedVersion = final.deployments[0].versions[0].version_id;
-  await writeFile(receipt.replace('-before', '-result'), JSON.stringify({ release: process.env.RELEASE_VERSION, sha, version: deployedVersion, previous: deployments.deployments[0].versions[0].version_id }), { mode: 0o600 });
+  await writeFile(receipt.replace('-before', '-result'), JSON.stringify({ release: version, sha, version: deployedVersion, previous: deployments.deployments[0].versions[0].version_id }), { mode: 0o600 });
   console.log(`Verified deployment for source ${sha}; bindings preserved, served assets match, anonymous APIs denied.`);
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Verified Worker deployment\n\nRelease: \`${version}\`\n\nSource: \`${sha}\`\n\nWorker version: \`${deployedVersion}\`\nPrevious compatible Worker version: \`${deployments.deployments[0].versions[0].version_id}\`\n\nAll frontend assets match; existing bindings and hostname settings preserved; anonymous budget/account APIs return 401. No migrations or account/budget writes performed.\n`);
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dryRun = process.argv.includes('--dry-run');
   assert.ok(dryRun || process.argv.includes('--deploy'), 'Specify --dry-run or --deploy explicitly.');
-  run(dryRun, process.argv.includes('--local')).catch(error => { console.error(error instanceof Error ? error.message : 'Deployment failed.'); process.exitCode = 1; });
+  run(dryRun, process.argv.includes('--local'), process.argv.includes('--staging')).catch(error => { console.error(error instanceof Error ? error.message : 'Deployment failed.'); process.exitCode = 1; });
 }

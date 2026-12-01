@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateConfig, assertExistingTarget, assertBindingsUnchanged, verifyReleaseCheckout, assertDeploymentContext, run } from '../scripts/ci-deploy.ts';
+import { validateConfig, assertExistingTarget, assertBindingsUnchanged, verifyReleaseCheckout, assertDeploymentContext, assertStagingContext, run } from '../scripts/ci-deploy.ts';
 const config = () => ({ name: 'synthetic-household', main: 'src/server/index.ts', workers_dev: true, preview_urls: false, assets: { directory: './dist', binding: 'ASSETS' }, d1_databases: [{ binding: 'DB', database_id: '00000000-0000-4000-8000-000000000001', migrations_dir: 'migrations' }], vars: { APP_ORIGIN: 'https://synthetic.example', SESSION_DAYS: '14' } });
 const bindings = () => [{ name: 'DB', type: 'd1', id: config().d1_databases[0].database_id }, { name: 'APP_ORIGIN', type: 'plain_text', text: 'https://synthetic.example' }, { name: 'SESSION_DAYS', type: 'plain_text', text: '14' }, { name: 'AUTH_SECRET', type: 'secret_text' }, { name: 'ASSETS', type: 'assets' }];
 test('deployment accepts an existing configured household and all applied migrations', () => { const c = validateConfig(config()); assertExistingTarget(c, bindings(), ['0001.sql', '0002.sql'], ['0001.sql', '0002.sql']); });
@@ -39,4 +40,18 @@ test('manual release deployment cannot be triggered by pushes, PRs or Actions lo
   for (const event of ['push', 'pull_request', 'release']) assert.throws(() => assertDeploymentContext({ GITHUB_EVENT_NAME: event, GITHUB_REF: 'refs/heads/main' }));
   assert.throws(() => assertDeploymentContext({ GITHUB_ACTIONS: 'true' }, true));
   assertDeploymentContext({}, true);
+});
+
+
+test('staging cannot deploy a PR, fork, production target, stale checkout, or different database', () => {
+  const sha = 'a'.repeat(40);
+  const config = JSON.parse(readFileSync('wrangler.installation.example.jsonc', 'utf8'));
+  config.name = 'household-budget-staging';
+  config.vars.APP_ORIGIN = 'https://household-budget-staging.example.workers.dev';
+  const env = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/dev', GITHUB_REPOSITORY: 'buildsbyben/household-budget', GITHUB_SHA: sha, STAGING_DATABASE_ID: config.d1_databases[0].database_id };
+  assertStagingContext(env, config, sha, '');
+  for (const changes of [{GITHUB_EVENT_NAME:'pull_request'}, {GITHUB_REF:'refs/heads/main'}, {GITHUB_REPOSITORY:'other/fork'}, {STAGING_DATABASE_ID:'wrong'}]) assert.throws(() => assertStagingContext({...env,...changes}, config, sha, ''));
+  assert.throws(() => assertStagingContext(env, {...config,name:'household-budget'}, sha, ''));
+  assert.throws(() => assertStagingContext(env, config, 'b'.repeat(40), ''));
+  assert.throws(() => assertStagingContext(env, config, sha, ' M source'));
 });

@@ -15,3 +15,5 @@ Never commit installation config, secrets, SQL/database exports, actual budgets,
 I review contributions before merging and require successful checks. Source pushes and pull requests never deploy a household. Each installation deliberately selects a published version and exact commit, then runs the separate manual Verify and Deploy workflow described in [versioned updates](docs/UPDATES.md). There is no automatic npm publication or release-on-every-push. Release tags and deployments follow [the release policy](docs/RELEASING.md).
 
 For suspected vulnerabilities, follow [the security policy](SECURITY.md). Do not put exploit details, credentials or household records in public issues or pull requests.
+
+Feature pull requests target `dev`. After checks and staging review, promote `dev` to `main` for a stable release. Staging deployment is not production deployment.
