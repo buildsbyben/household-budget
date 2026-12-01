@@ -166,3 +166,18 @@ test('malformed and oversized account requests return client errors and unknown 
   }
   assert.equal((await req('/api/unknown', undefined, cookie)).status, 404);
 });
+
+test('warm auth service keeps concurrent identities separate and rechecks revocation', async () => {
+  const owner = await login();
+  const id = await addUser(owner.cookie, 'warm_member');
+  const member = await login('warm_member', 'Synthetic-member-password-42');
+  const identities = await Promise.all(Array.from({ length: 8 }, async (_, i) => {
+    const response = await req('/api/session', undefined, i % 2 ? member.cookie : owner.cookie);
+    assert.equal(response.status, 200);
+    return (await response.json()).user.username;
+  }));
+  assert.deepEqual(identities, ['owner', 'warm_member', 'owner', 'warm_member', 'owner', 'warm_member', 'owner', 'warm_member']);
+  assert.equal((await req(`/api/users/${id}/disabled`, { disabled: true }, owner.cookie)).status, 200);
+  assert.ok([401, 403].includes((await req('/api/session', undefined, member.cookie)).status));
+  assert.equal((await req('/api/session', undefined, owner.cookie)).status, 200);
+});

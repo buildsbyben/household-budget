@@ -8,7 +8,7 @@ This is deployment control, not another copy of the app. Shared code lives in `b
 2. Copy this directory's contents, including `.github`, into a small private repository with `main` as its default branch. Keep only installation tooling here; do not copy application source or data. Preserve your own installation documentation when updating this template.
 3. Using Node 24, run `node scripts/release.mjs select v1.0.0` once that release is published. Review/commit `release.json`; `release.example.json` is only a placeholder, never a working pin.
 4. Configure Actions repository secrets privately: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `WORKER_DEPLOY_CONFIG` (complete existing installation JSON). The Cloudflare token needs Worker deployment/settings access and D1 migration-table read access. It is not used to apply migrations or change financial/account records.
-5. While upstream is private, also configure `UPSTREAM_READ_TOKEN` with access to the source repository. Prefer a fine-grained token limited to source Contents read and Metadata read. The built-in GITHUB_TOKEN cannot read a different private repository. Remove this extra secret once upstream is public and confirm verification works with the built-in token. Never put a token in Git or the pin file.
+5. The canonical source is public, so no personal upstream-read token is needed. For a private source fork, the optional `UPSTREAM_READ_TOKEN` must have access to that repository. Never put tokens in Git or the pin file.
 6. Actions → Update household → Run workflow → main → **verify**. After success, run **deploy**. Existing secrets, database, URL and accounts are retained.
 
 ## Updates

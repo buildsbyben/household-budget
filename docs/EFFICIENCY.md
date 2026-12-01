@@ -25,3 +25,30 @@ Migration `0006_login_cleanup_index.sql` adds a range index on login-attempt exp
 The deterministic refresh-policy fixture models one unattended visible hour: 18 background checks versus the prior 240, excluding initial load and user/focus/reconnect events. These are budget-version checks only: independent visible-tab session checks remain once per minute so account changes and revoked access are noticed promptly. Thus a quiet visible hour has approximately 78 scheduled budget/session requests rather than 300, before initial load and other events. Each request can read multiple rows. Multiple tabs/devices each perform their own checks. Browser acceptance covers actual idle, hidden, focus/reconnect and no-op-edit behavior on phone and desktop sizes; save/reliability suites cover uncertain responses and conflicts.
 
 Re-run against the intended version and inspect Cloudflare's actual CPU and D1 metrics before promising free hosting. Never log private budget contents to collect performance data. See [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
+
+
+## Hosted release-readiness sample
+
+A 2026-12-01 staging sample with fictional data recorded 177 successful Worker invocations and one client disconnect, with zero reported Worker errors. For the successful invocations, Cloudflare Analytics reported median CPU time of about 12.6 ms and 99th-percentile CPU time of about 176 ms. The API reports these values in microseconds; the values here are converted to milliseconds. These are aggregate observations, not endpoint-specific profiling or a load test.
+
+Those values exceed Cloudflare’s documented 10 ms Workers Free CPU allowance. Successful requests do **not** establish reliable free-tier headroom; occasional execution flexibility is not a capacity guarantee. Authentication and ordinary data operations still need separate profiling before making a stronger free-tier claim. Do not weaken password hashing or other access controls to meet a performance target. See [Workers CPU limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time).
+
+## Authentication service lifetime
+
+Reuse the configured Better Auth service within a Worker isolate, keyed by the D1 binding and checked against origin, secret, and session duration. This avoids rebuilding the library’s adapter, plugins, and endpoint definitions for every request. Configuration/setup checks do not initialize the general authentication router. Failed initialization is evicted so a later request can retry.
+
+This is not a user/session cache: each request still verifies its session and current membership against the database. Cookie caching remains disabled; logout, password changes, and account disablement retain immediate revocation. Password hashing parameters, login throttling, and budget conflict/retry protection are unchanged.
+
+### Bounded before/after staging check
+
+A same-browser, same-region request probe measured the following Worker CPU times using live tail events (milliseconds, rounded by the provider). These are small samples, not an SLA, load test, or proof of Free-plan capacity.
+
+| Request | Before | After configuration reuse |
+| --- | --- | --- |
+| Configuration read | median 3.5 ms (6 captured) | median 0 ms, range 0–1 ms (4 captured) |
+| Session read | median 9 ms (7 captured) | median 3.5 ms, range 2–5 ms (6 captured) |
+| Budget read | median 9.5 ms (4 captured) | median 4 ms, range 3–7 ms (8 captured) |
+
+After the change, three saves of the unchanged fictional document and one duplicate retry consumed 20, 7, 8, and 7 ms. They preserved the document; the duplicate did not advance its revision. This does not establish save CPU for larger budgets or complex closeout changes. Rejected-login probes still consumed 76–105 ms before and 142 ms in one captured request afterward. The small login sample does not establish a regression or improvement: password work remains expensive and unchanged.
+
+The installed authentication library already selects its native `node:crypto` scrypt implementation for Workers, using its existing N=16384, r=16, p=1, 64-byte derived key. Unknown-user login deliberately performs password work too, so rejecting it cheaply would alter an account-enumeration safeguard. No hash cost, login limit, or revocation check was reduced. Reliable operation under a strict 10 ms CPU ceiling remains unresolved.

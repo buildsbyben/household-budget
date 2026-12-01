@@ -1,14 +1,14 @@
-# Deploy to Cloudflare: fresh-install rehearsal
+# Deploy to Cloudflare: fresh installation
 
-Status: deployment packaging prepared; hosted installation and public-button acceptance still pending. This is a guided self-hosted installation, not a zero-configuration managed service.
+The public-button flow has been exercised through private installation-repository creation, separate Worker/D1 provisioning, deployment, explicit migrations, and first-admin setup. This is a guided self-hosted installation, not a zero-configuration managed service.
 
 ## What the button does
 
-After this repository is public, the button below can clone it into your GitHub/GitLab account and provision a Worker with its own D1 binding:
+The button below can copy this public source into your GitHub/GitLab account and provision a Worker with its own D1 binding:
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/buildsbyben/household-budget)
 
-Cloudflare's [deploy-button documentation](https://developers.cloudflare.com/workers/platform/deploy-buttons/) requires a public source repository. Before publication, test the same reviewed source through a private checkout and Wrangler; do not describe that as a verified button flow.
+Cloudflare's [deploy-button documentation](https://developers.cloudflare.com/workers/platform/deploy-buttons/) requires a public source repository. Deploying through Wrangler is a separate supported path, not a test of the button’s account-consent and provisioning flow.
 
 The root `wrangler.jsonc` is a portable installation template: no account ID, database ID, household data or credentials. Wrangler supports [automatic D1 provisioning](https://developers.cloudflare.com/changelog/post/2025-10-24-automatic-resource-provisioning/) when the binding has no database ID. Use a unique Worker and database name and confirm the selected account before deployment. Never attach another household's database.
 
@@ -16,8 +16,8 @@ Cloudflare should select `npm run build` and `npm run deploy`. The deploy comman
 
 ## Complete the new installation
 
-1. Choose the hosting account and who will retain infrastructure access. The app's owner-admin and the Cloudflare account owner are separate roles. Select the free plan for the rehearsal; do not enable paid services to make a test pass.
-2. Use a new clone of the reviewed source with Node 24 and `npm ci --include=dev --include=optional`. For a private pre-publication test, follow [the explicit installation configuration path](AUTH.md#set-up-an-isolated-installation). For the button, select unique resource names and retain the generated repository/configuration containing the provisioned D1 ID. Never run installation commands from the canonical source checkout.
+1. Choose the hosting account and who will retain infrastructure access. The app’s administrator and the Cloudflare account owner are separate roles. You can host an installation for someone who does not have a GitHub account; connect your own Git account and keep responsibility for infrastructure clear. Check your account’s plan and limits; do not assume successful deployment guarantees free-tier capacity.
+2. Use a new clone of the reviewed source with Node 24 and `npm ci --include=dev --include=optional`. For terminal-based installation, follow [the explicit installation configuration path](AUTH.md#set-up-an-isolated-installation). For the button, select unique resource names and retain the generated repository/configuration containing the provisioned D1 ID. Never run installation commands from the canonical source checkout. Choose a private generated repository if you want your installation configuration kept private. After new Git provider consent, reopen the deploy-button link if Cloudflare returns to a general repository selector.
 3. Inspect the newly provisioned database and confirm it has no household data. In the generated installation repository, set `vars.APP_ORIGIN` to the exact HTTPS Worker URL (no path or trailing slash). Preserve its generated Worker name and database binding. Keep this configuration in the installation repository, never copy it back upstream. If the generated configuration has no database ID, obtain the new database's ID from the Cloudflare dashboard and record it before continuing.
 4. Disable automatic deployments in the installation's Workers Builds settings before pushing configuration changes. Keep updates manual and review migrations before each deployment. Source GitHub checks do not deploy; a button-created Workers Builds connection is separate and can deploy on pushes unless disabled.
 5. With that repository and database explicitly selected, apply migrations and deploy the configured build:
@@ -53,7 +53,7 @@ Cloudflare should select `npm run build` and `npm run deploy`. The deploy comman
 - [ ] Setup/sign-in hashing and normal saves fit the actual free-tier CPU allowance; inspect Cloudflare errors/usage, not just browser success.
 - [ ] Private export/recovery instructions are usable; no destructive recovery on the new owner's data.
 - [ ] Automatic builds disabled; manual update and backup instructions understood.
-- [ ] After public publication, repeat using the actual Deploy to Cloudflare button and verify generated configuration/secret prompts.
+- [ ] If using the button, verify the actual provisioning flow and generated configuration/secret prompts.
 
 Do not use the new household's real data for project screenshots. Capture the gallery separately with fictional fixtures; never reuse setup links, passwords, account identifiers or personal budget exports.
 
@@ -61,4 +61,4 @@ Do not use the new household's real data for project screenshots. Capture the ga
 
 No remote resources are created by source tests, builds or dry runs. An abandoned test installation should remain isolated; remove only explicitly approved test resources after confirming ownership and retention needs. For code rollback, preserve D1 data, accounts and secrets; keep a compatible reader or fix forward. Never restore old passwords to roll back code.
 
-Local tests cannot establish hosted CPU limits, account consent, provider-level recovery or successful public-button provisioning. Those remain acceptance tasks, not claims made by this template.
+Local tests cannot establish hosted CPU limits, account consent, provider-level recovery or successful public-button provisioning. Use the checklist for your own installation; successful tests of one installation do not establish another installation’s limits or recovery readiness.

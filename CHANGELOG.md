@@ -2,25 +2,26 @@
 
 This changelog records the application baseline and earlier feature changes. Historical entries do not imply that their tags or development commits are included in this independently prepared repository.
 
-## [Unreleased]
+## [Unreleased] — 1.0.0 candidate
 
-Planned release: **1.0.1**. Not yet tagged or released.
+Prepared for the first official release of the independently published Household Budget source; not yet tagged or released. Earlier entries below document development milestones, not prior releases from this repository.
 
-- License project code under MIT and preserve third-party notices.
-- Clarify the introduction, everyday budgeting workflow, hosting requirements, privacy benefits and limitations, and manual update path. Document owner-reported free-tier use with workload and provider-limit qualifications.
-- Correct deployment/license documentation and remove unused legacy icon variants while retaining browser fallback icons.
-- Reduce unattended refreshes with activity-aware intervals and failure backoff; preserve prompt focus/reconnect checks, authentication, editing guards and conflict/retry recovery.
-- Skip unchanged client edits and the redundant immediate read after a successful save; keep revision/checkpoint protection for real changes.
-- Add migration `0006_login_cleanup_index.sql` to index expired login-attempt cleanup. Review/apply it before deployment; no credential, rate-limit, retention or budget-document changes. Existing 1.0.0 code remains compatible with the added index; never rewind budget or authentication data to roll back code.
-- Add synthetic database-cost and phone/desktop refresh regression checks. No dependency changes; hosted CPU/free-tier acceptance is not yet established.
+### Included
 
-## [1.0.0] - 2026-11-28
+- Manual household budgeting with separate admin/member logins, shared saves, exact-cent plans, contextual transactions, savings goals, Investing, Future Expenses, carryover, and deliberate monthly closeout.
+- Responsive desktop and phone layouts, light/dark themes, transaction search, versioned budget recovery, and JSON export.
+- MIT licensing, third-party notices, privacy/security guidance, and a gallery using fictional data.
+- A guided Deploy to Cloudflare path with separate Worker/D1 resources, explicit migrations, and protected first-admin setup. The button provisions infrastructure; setup is not a one-click managed service.
+- Manual version-pinned installation updates. Source pushes and releases do not automatically update household installations.
+- Reuse authentication service configuration within each Worker isolate without caching sessions or authorization. Configuration/setup checks skip general authentication-router initialization.
+- Activity-aware refresh intervals and failure backoff; unchanged edits and redundant post-save reads are skipped while conflict/retry protection remains intact.
 
-- Establish one canonical application source and independently pinned household installations. Source pushes no longer deploy households.
-- Add a minimal installation-repository template with manual Verify / Deploy workflows, published-release selection, exact commit/tag/package verification and credential-free installation checks.
-- Preserve existing-target, binding, authentication, pending-migration and hosted-asset checks; add an explicit local command path for owners not using GitHub Actions.
-- No budget calculations, account behavior, database schema or migrations change from 0.6.0. About displays version 1.0.0 and links to the canonical source repository. Existing installations retain their Worker, URL, database and secrets.
-- At this baseline, public publication and licensing were still pending; the planned release above adds MIT licensing. No new email feature or in-app updater is included.
+### Installation and compatibility
+
+- Fresh installs require migrations `0001` through `0006`. Existing development installations apply only missing migrations after a private backup.
+- `0006_login_cleanup_index.sql` adds an index for expired login-attempt cleanup. It does not change credentials, rate limits, retention, or budget documents; compatible earlier code can retain this index.
+- Keep a compatible reader for existing saved-document fields. Never rewind budgets, passwords, or sessions merely to roll back application code.
+- Hosting usage depends on your account and workload. Successful installation is not a promise that every workload fits the free tier. A staging CPU sample exceeded the documented Free-plan allowance despite zero observed Worker errors; reliable free-tier headroom remains unproven.
 
 ## [0.6.0] - 2026-11-28
 

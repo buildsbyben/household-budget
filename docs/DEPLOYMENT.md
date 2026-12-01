@@ -4,7 +4,7 @@ The baseline is one Cloudflare Worker, one D1 database, and no external email, m
 
 For canonical `main`, version tags and the distinction between a source release and a live deployment, see [RELEASING.md](RELEASING.md). Prefer an exact reviewed release tag for installation and upgrades.
 
-For button-based provisioning and its remaining manual security/setup steps, see [Deploy to Cloudflare rehearsal](DEPLOY-BUTTON.md).
+For button-based provisioning and its remaining manual security/setup steps, see [Deploy to Cloudflare installation guide](DEPLOY-BUTTON.md).
 
 ## Fresh installation
 
@@ -46,7 +46,7 @@ For rollback, use a recorded compatible Worker version. Code rollback does not u
 
 | Situation | Recovery |
 | --- | --- |
-| Undo a recent accepted budget change | Owner: Settings → Export data → select and confirm a retained version. Restore creates a new revision. |
+| Undo a recent accepted budget change | Installation administrator: Settings → Export data → select and confirm a retained version. Restore creates a new revision. |
 | Keep an independent copy | Download JSON from Export data and store it privately outside the hosting account. Unsaved edits have their own recovery download. |
 | Replace a lost installation | Create a fresh installation and owner; import the JSON at initial budget setup. Recreate member logins separately. |
 | Recover an owner password | Use the private `npm run owner -- reset` procedure in AUTH.md. No database rewind. |
@@ -66,7 +66,7 @@ Scheduled external backups and persisted logging/alerts are optional additions, 
 
 ## Verification boundary
 
-The automated suites exercise local migrations, authentication, shared saves, exports/revision reads and conflict-checked version restoration. A separate new Cloudflare-account installation and provider-level disaster restore have not been rehearsed by this documentation update.
+The automated suites exercise local migrations, authentication, shared saves, exports/revision reads and conflict-checked version restoration. The public deploy-button path and a separate authenticated staging installation have also been exercised. Check your own account, installed version, and backup/restore procedure before relying on them.
 
 ### Recovery retention update (2026-11-12)
 
