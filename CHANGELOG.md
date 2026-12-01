@@ -2,9 +2,9 @@
 
 This changelog records the application baseline and earlier feature changes. Historical entries do not imply that their tags or development commits are included in this independently prepared repository.
 
-## [Unreleased] — 1.0.0 candidate
+## [1.0.0] - 2026-12-01
 
-Prepared for the first official release of the independently published Household Budget source; not yet tagged or released. Earlier entries below document development milestones, not prior releases from this repository.
+First official release of the independently published Household Budget source. Earlier entries below document development milestones, not prior releases from this repository.
 
 ### Included
 
