@@ -25,6 +25,12 @@ Built with privacy and household control in mind. Run your own installation, kee
 
 Read [Privacy and data handling](docs/PRIVACY.md) for the data flow, browser storage, hosting boundaries and owner responsibilities. Self-hosting gives you control over an installation; it does not remove the need to trust your hosting provider or secure your accounts and devices.
 
+## Deploy your own
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/buildsbyben/household-budget)
+
+Create a separate installation in your own Cloudflare account. Read the [installation checklist](docs/DEPLOY-BUTTON.md) before starting: database migrations, the app address, a private secret, and first-owner setup still need configuration. The full button flow is awaiting hosted verification; do not enter real household data until your installation passes the checklist.
+
 ## Start here
 
 | What you want to do | Where to start |
