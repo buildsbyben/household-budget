@@ -17,6 +17,17 @@ Built with React, TypeScript, a Cloudflare Worker and D1. The supported deployme
 
 Each installation owns its database, configuration and credentials. Browser previews use synthetic data and do not provide shared saving or authentication. The authenticated application requires an explicitly configured Worker and D1 database. No offline synchronization is provided.
 
+## See it before you install
+
+Explore the [desktop and mobile screenshot gallery](docs/SCREENSHOTS.md), including light and dark themes, item details, transactions, savings goals, and future-expense accounts. All screenshots use fictional sample data.
+
+[![Household Budget desktop overview in light mode, with favorites and the allocation chart](docs/screenshots/01-desktop-budget-light.png)](docs/SCREENSHOTS.md)
+
+<p>
+  <a href="docs/SCREENSHOTS.md"><img src="docs/screenshots/06-mobile-groceries-dark.png" alt="Mobile spending details in dark mode" width="260"></a>
+  <a href="docs/SCREENSHOTS.md"><img src="docs/screenshots/07-mobile-savings-goal-light.png" alt="Mobile savings goal in light mode" width="260"></a>
+</p>
+
 ## Privacy and household control
 
 Built with privacy and household control in mind. Run your own installation, keep your budget in your own Cloudflare account, and track spending without connecting bank accounts. The app includes no advertising or built-in usage analytics.
