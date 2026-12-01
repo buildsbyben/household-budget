@@ -50,7 +50,7 @@ Cloudflare should select `npm run build` and `npm run deploy`. The deploy comman
 - [ ] Phone and desktop login, navigation, logout and persistence work.
 - [ ] Optional member must replace the initial password before accessing the budget.
 - [ ] Anonymous requests, alternate origins and repeat owner setup are denied.
-- [ ] Setup/sign-in hashing and normal saves fit the actual free-tier CPU allowance; inspect Cloudflare errors/usage, not just browser success.
+- [ ] Setup/sign-in hashing and normal saves fit the chosen Workers plan’s CPU allowance; inspect Cloudflare errors/usage, not just browser success. Free-tier mileage varies; [Workers Paid starts at $5 USD/month per account](https://developers.cloudflare.com/workers/platform/pricing/) (checked December 1, 2026), with usage-based extras. See [hosting trade-offs](EFFICIENCY.md#free-or-paid-hosting).
 - [ ] Private export/recovery instructions are usable; no destructive recovery on the new owner's data.
 - [ ] Automatic builds disabled; manual update and backup instructions understood.
 - [ ] If using the button, verify the actual provisioning flow and generated configuration/secret prompts.

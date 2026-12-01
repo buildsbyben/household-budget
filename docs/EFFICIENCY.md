@@ -2,6 +2,15 @@
 
 Household Budget favors bounded work for a small shared household. My household installation runs on Cloudflare’s free tier. This is not a measured guarantee for every workload; authentication CPU, budget/history size and account-wide usage can affect whether another installation fits within the free allowances.
 
+## Free or paid hosting
+
+I have used my household installation on the free tier for several weeks without issues, including before the optimizations below. Your mileage may vary. Password hashing remains unchanged; ordinary authenticated requests reuse the session rather than hashing a password every time.
+
+As checked on December 1, 2026, [Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/) starts at $5 USD/month per account. Its default HTTP-request CPU allowance is 30 seconds, versus 10 ms on Free, providing headroom for the password checks measured below. Check any explicitly configured CPU limit as well; upgrading is not a guarantee against unrelated failures. See [CPU limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time).
+
+The base plan supports multiple projects on the same account, not just this budget app; existing Workers Paid customers do not need another base subscription for it. Included usage is shared, overages and other services may cost extra, and prices can change. Consult current Workers and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) before choosing a plan. This can be an alternative to a separate budgeting subscription, especially for existing Cloudflare users, but self-hosting still requires updates, backups, and account management.
+
+
 ## Refreshes and saves
 
 - While actively used, an eligible view checks the budget version at 15-second intervals. After one minute without interaction, checks slow to once per minute; after five minutes they slow to once every five minutes. Returning focus, visibility or connectivity requests a prompt refresh. Near-simultaneous events are coalesced.
