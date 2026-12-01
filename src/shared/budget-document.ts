@@ -1,3 +1,4 @@
+import { validTimezone } from './calendar-format.ts';
 import { historicalMonthSchema, validateHistoricalMonths } from './historical-imports.ts';
 import { deleteBudgetItem } from './delete-item.ts';
 import { z } from 'zod';
@@ -15,7 +16,7 @@ const rolloverKind = z.enum(['fund', 'spending']).optional();
 const snapshots = z.record(id, z.object({ name: label, section, group: text(80), singlePayment: z.boolean().optional(), rolloverKind, targetCents: amount.optional(), carryover: z.boolean().optional(), carriedInCents: z.number().int().min(-1_000_000_000_000_000).max(1_000_000_000_000_000).optional() }).strict());
 const schema = z.object({
   historicalMonths: z.record(month, historicalMonthSchema).optional(),
-  schemaVersion: z.literal(1), currency: z.enum(currencies), timezone: z.string().max(100).refine(value => { try { new Intl.DateTimeFormat('en', { timeZone: value }); return true; } catch { return false; } }),
+  schemaVersion: z.literal(1), currency: z.enum(currencies), timezone: z.string().max(100).refine(validTimezone),
   sessionDays: z.union([z.literal(7), z.literal(14), z.literal(30)]),
   lines: z.array(z.object({ id, name: label, section, group: text(80), favorite: z.boolean(), deletedFromMonth: month.optional(), singlePayment: z.boolean().optional(), carryover: z.boolean(), openingCents: amount, startMonth: month, targetCents: amount.optional(), rolloverKind }).strict()).max(1000),
   plans: z.record(month, plan),

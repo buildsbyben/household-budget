@@ -13,6 +13,7 @@ Prepared for the first official release of the independently published Household
 - MIT licensing, third-party notices, privacy/security guidance, and a gallery using fictional data.
 - A guided Deploy to Cloudflare path with separate Worker/D1 resources, explicit migrations, and protected first-admin setup. The button provisions infrastructure; setup is not a one-click managed service.
 - Manual version-pinned installation updates. Source pushes and releases do not automatically update household installations.
+- Avoid repeated saved-document parsing and date formatter construction; skip inactive search work and repeated closeout calculations on unrelated renders.
 - Reuse authentication service configuration within each Worker isolate without caching sessions or authorization. Configuration/setup checks skip general authentication-router initialization.
 - Activity-aware refresh intervals and failure backoff; unchanged edits and redundant post-save reads are skipped while conflict/retry protection remains intact.
 

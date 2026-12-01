@@ -1,6 +1,6 @@
 # Resource use and efficiency
 
-Household Budget favors bounded work for a small shared household. A current household installation runs on Cloudflare’s free tier, as reported by its owner. This is not a measured guarantee for every workload; authentication CPU, budget/history size and account-wide usage can affect whether another installation fits within the free allowances.
+Household Budget favors bounded work for a small shared household. My household installation runs on Cloudflare’s free tier. This is not a measured guarantee for every workload; authentication CPU, budget/history size and account-wide usage can affect whether another installation fits within the free allowances.
 
 ## Refreshes and saves
 
@@ -52,3 +52,11 @@ A same-browser, same-region request probe measured the following Worker CPU time
 After the change, three saves of the unchanged fictional document and one duplicate retry consumed 20, 7, 8, and 7 ms. They preserved the document; the duplicate did not advance its revision. This does not establish save CPU for larger budgets or complex closeout changes. Rejected-login probes still consumed 76–105 ms before and 142 ms in one captured request afterward. The small login sample does not establish a regression or improvement: password work remains expensive and unchanged.
 
 The installed authentication library already selects its native `node:crypto` scrypt implementation for Workers, using its existing N=16384, r=16, p=1, 64-byte derived key. Unknown-user login deliberately performs password work too, so rejecting it cheaply would alter an account-enumeration safeguard. No hash cost, login limit, or revocation check was reduced. Reliable operation under a strict 10 ms CPU ceiling remains unresolved.
+
+## Additional bounded work reduction
+
+- Parse the previous saved budget once per save request and reuse the already computed canonical request during recovery checks. This does not cache a budget across requests or remove transition validation.
+- Reuse date/time formatter configuration, bounded to 32 timezone entries, across validation and calendar calculations. Dates and results are computed fresh; invalid timezones are still rejected. Fixed month-label formatters are also reused.
+- Skip transaction-search text construction when the search is empty, and memoize closeout calculations against all their inputs so unrelated renders do not repeat them.
+
+A local Node microbenchmark of 2,000 identical timezone-date calculations took approximately 208 ms with a new formatter each time and 31 ms with reuse. This isolates formatter construction; it is not an end-to-end Worker CPU or billing measurement. Regression coverage includes timezone month boundaries, DST, invalid zones, eviction, budget recovery, and save conflicts. No new dependency, migration, background job, or reduced authentication/retention policy is required.

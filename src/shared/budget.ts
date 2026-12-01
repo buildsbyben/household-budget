@@ -1,3 +1,4 @@
+import { calendarParts } from './calendar-format.ts';
 import type { HistoricalMonth } from './historical-imports.ts';
 import { type Currency } from './preferences.ts';
 export const sections = ['Income', 'Savings', 'Investing', 'Future Expenses', 'Spending', 'Giving', 'Debt'] as const;
@@ -68,7 +69,7 @@ export function money(value: number, currency = 'USD') {
   return (currency === 'USD' ? usdFormat : new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 2 })).format(value / 100);
 }
 export function dateInZone(timezone: string, date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const parts = calendarParts(timezone, date);
   const part = (type: string) => parts.find(value => value.type === type)!.value;
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
@@ -80,8 +81,9 @@ export function nextMonth(month: string, offset: number) {
   const [year, index] = month.split('-').map(Number);
   return new Date(Date.UTC(year, index - 1 + offset, 1)).toISOString().slice(0, 7);
 }
+const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export function monthLabel(month: string) {
-  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T12:00:00Z`));
+  return monthFormat.format(new Date(`${month}-01T12:00:00Z`));
 }
 export function activity(budget: Budget, lineId: string, month: string) {
   return budget.transactions.filter(t => t.lineId === lineId && t.date.slice(0, 7) === month)
